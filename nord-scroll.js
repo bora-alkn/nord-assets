@@ -1,43 +1,51 @@
 /* NORD VANGARD hero | Wix Studio Custom Element | tag name: nord-scroll */
-/* UYARI: jsDelivr 20 MB üstü dosya sunmaz; kod/dosya güncellemesinde Release numarasını (@1.0 → @1.1) artırıp BASE'i değiştir. */
+/* UYARI: jsDelivr 20 MB üstü dosya sunmaz; kod/dosya güncellemesinde Release numarasını artırıp BASE'deki @1.2'yi değiştir. */
 (() => {
   'use strict';
   if (customElements.get('nord-scroll')) return;
 
-  const BASE = 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@1.1';
+  const BASE = 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@1.2';
 
+  // ───────── AYARLAR (?tune=1 paneli bu değerleri canlı değiştirir, KOPYALA ile alırsın) ─────────
   const CFG = {
     video: { desktop: BASE + '/video/walk_1080.mp4', mobile: BASE + '/video/walk_720.mp4', duration: 32 },
-    charScale: 0.5,          // karakter boyutu (1 = tam kadraj, 0.5 = yarı boyut)
+    theme: 'light',          // 'light' | 'dark'
     videoFeet: 0.94,         // videoda ayakların kadrajın üstünden konumu (alttan %6)
-    feetLine: 0.80,          // ekranda ayak çizgisi (ekran yüksekliğinin üstünden)
-    groundTop: 0.795,        // zemin şeridinin üst kenarı (feetLine'dan hafif yukarı)
-    groundFill: '#0b0e10',   // zemin görselinin altını dolduran renk
     slopeDeg: 5.7,           // %10 eğim
-    baseSpeed: 450,          // dünya hızı px/sn (1080p) → ayaklar kayıyorsa bunu ayarla
+    baseSpeed: 450,          // dünya hızı px/sn (1080p) → ayaklar kayıyorsa ayarla
     speedKeys: [[0, 1], [8, 1], [10, 1.7], [16, 1.7], [18, 0.55], [24, 0.55], [27, 1], [32, 1]], // [sn, hız çarpanı] klip 1-4
-    heroX: 0.74,             // ürünün "hero" durağı (ekran genişliği oranı)
-    productH: 0.30,          // ürün yüksekliği (ekran yüksekliği oranı)
-    holdEnd: 0.9,            // scroll'un son %10'u video bitişi için tampon
-    lead: 0.5,               // scroll bırakıldıktan sonra videonun fazladan oynayacağı sn
-    maxRate: 1.5,            // sert scroll'da yetişme hızı üst sınırı (1 = tam sabit tempo, yetişme yok)
-    key: [0.12, 0.40],       // chromakey eşikleri (yeşil kalıyorsa ikinciyi düşür, kenar yiyorsa artır)
-    layers: [
-      { id: 'bg',     src: BASE + '/world/bg.webp',     f: 0.12 },
-      { id: 'mid',    src: BASE + '/world/mid.webp',    f: 0.5 },
-      { id: 'ground', src: BASE + '/world/ground.webp', f: 1 }
-    ]
+    heroX: 0.74,             // ürünün durağı (ekran genişliği oranı)
+    holdEnd: 0.9,            // scroll'un son %10'u: video biter, sahne blura girer
+    boost: 1,                // scroll başına yürüyüş gücü (section kısaldıkça etkisi artar)
+    attack: 0.25,            // kalkış yumuşaklığı (sn)
+    release: 0.8,            // duruş yumuşaklığı (sn)
+    backlog: 4,              // scroll bıraktıktan sonra yürüyüşün sürebileceği en fazla süre (sn)
+    maxRate: 1.2,            // sert scroll'da en yüksek tempo
+    key: [0.12, 0.40],       // chromakey eşikleri
+    order: ['far', 'titles', 'fog', 'ground', 'products', 'chars', 'front'],   // arkadan öne
+    layers: {
+      far:      { type: 'strip',    label: 'Dağ / orman (en arka)', src: BASE + '/world/far.webp',    speed: 0.25, y: 0.18,  size: 0.64,  opacity: 1,   tilt: 1, lag: 0,    vis: true },
+      titles:   { type: 'titles',   label: 'Dev ürün başlığı',                                        speed: 0.3,  y: 0.20,  size: 1,     opacity: 1,   tilt: 0,          vis: true },
+      fog:      { type: 'strip',    label: 'Sis',                   src: BASE + '/world/fog.webp',    speed: 0.5,  y: 0.50,  size: 0.34,  opacity: 0.9, tilt: 1, lag: 0,    vis: true },
+      ground:   { type: 'strip',    label: 'Çimen zemin',           src: BASE + '/world/ground.webp', speed: 1,    y: 0.795, size: 0.205, opacity: 1,   tilt: 1, lag: 0,    vis: true, fill: '#93a08f' },
+      products: { type: 'products', label: 'Ürün mockup',                                             speed: 1,    y: 0.81,  size: 0.30,  opacity: 1,   tilt: 1, lag: 0,    vis: true },
+      chars:    { type: 'chars',    label: 'Karakterler',                                                          y: 0.80,  size: 0.5,   opacity: 1,   tilt: 0,          vis: true },
+      front:    { type: 'strip',    label: 'Çakıl + çimen (en ön)', src: BASE + '/world/front.webp',  speed: 2,    y: 0.90,  size: 0.16,  opacity: 1,   tilt: 1, lag: 0.18, vis: true }
+    }
   };
+  const DEF = JSON.stringify(CFG);
 
   const PRODUCTS = [
-    { id: 'whey',     name: 'ULTRA PURE WHEY',       sub: 'ISOLATE & CONCENTRATE',              img: BASE + '/world/urun_whey.webp',     t: 5,  href: '/whey',     buyHref: '' },
-    { id: 'bcaa',     name: 'BCAA 4:1:1',            sub: 'BRANCHED CHAIN AMINO ACID COMPLEX',  img: BASE + '/world/urun_bcaa.webp',     t: 13, href: '/bcaa',     buyHref: '' },
-    { id: 'creatine', name: 'CREATINE MONOHYDRATE',  sub: '100% PURE',                          img: BASE + '/world/urun_kreatin.webp',  t: 21, href: '/kreatin',  buyHref: '' },
-    { id: 'eaa',      name: 'EAA ALL9',              sub: 'ESSENTIAL AMINO ACID',               img: BASE + '/world/urun_eaa.webp',      t: 28, href: '/eaa',      buyHref: '' }
+    { id: 'whey',     name: 'ULTRA PURE WHEY',      sub: 'ISOLATE & CONCENTRATE',             img: BASE + '/world/urun_whey.webp',    t: 5,  href: '/whey',    buyHref: '' },
+    { id: 'bcaa',     name: 'BCAA 4:1:1',           sub: 'BRANCHED CHAIN AMINO ACID COMPLEX', img: BASE + '/world/urun_bcaa.webp',    t: 13, href: '/bcaa',    buyHref: '' },
+    { id: 'creatine', name: 'CREATINE MONOHYDRATE', sub: '100% PURE',                         img: BASE + '/world/urun_kreatin.webp', t: 21, href: '/kreatin', buyHref: '' },
+    { id: 'eaa',      name: 'EAA ALL9',             sub: 'ESSENTIAL AMINO ACID',              img: BASE + '/world/urun_eaa.webp',     t: 28, href: '/eaa',     buyHref: '' }
   ];
-  // "Sepete ekle" tıklanınca 'nord-cart' olayı gönderilir (Velo: $w('#nordScroll').on('nord-cart', e => e.detail.id)). buyHref doluysa o sayfaya da gider.
+  // "Sepete ekle" → 'nord-cart' olayı gönderir (Velo: $w('#nordScroll').on('nord-cart', e => e.detail.id)). buyHref doluysa o sayfaya da gider.
 
   const D = CFG.video.duration;
+  const STRIPS = ['far', 'fog', 'ground', 'front'];
+  const MOVERS = ['far', 'fog', 'ground', 'front', 'products', 'titles'];
   const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
 
   // Hız profilinin integrali: video saniyesi -> dünya konumu (px, 1080p)
@@ -58,52 +66,63 @@
   };
 
   const CSS = `
-  :host{display:block;position:relative;width:100%;height:100%;overflow:hidden;background:#090c0f}
+  :host{display:block;position:relative;width:100%;height:100%;overflow:hidden;background:#eef1f3}
   *{box-sizing:border-box}
-  .stage{position:absolute;inset:0;overflow:hidden;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;color:#eaf0f3}
-  .bgw{position:absolute;inset:0;overflow:hidden}
-  .layer{position:absolute;left:0;will-change:transform}
-  .tilt{position:absolute;inset:0}
-  .titles{position:absolute;inset:0;pointer-events:none}
-  .title{position:absolute;left:50%;top:20%;white-space:nowrap;font-weight:800;letter-spacing:-.02em;line-height:.9;color:transparent;-webkit-text-stroke:1.5px rgba(234,240,243,.38);opacity:0;will-change:transform,opacity}
-  .prod{position:absolute;left:50%;width:auto;pointer-events:none;will-change:transform}
-  .shadow{position:absolute;left:50%;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(0,0,0,.5),rgba(0,0,0,0));pointer-events:none}
-  .cv{position:absolute;left:50%;top:0;height:100%;transform:translateX(-50%);pointer-events:none}
-  .veil{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,rgba(0,0,0,0) 55%,rgba(0,0,0,.55) 100%)}
+  .stage{--bg:#eef1f3;--fg:#10161b;--acc:#58707f;--sub:#33414b;--stroke:rgba(16,22,27,.26);--b1:#10161b;--b1t:#fff;--veil:none;
+    position:absolute;inset:0;overflow:hidden;background:var(--bg);color:var(--fg);font-family:'Helvetica Neue',Helvetica,Arial,sans-serif}
+  .stage[data-theme=dark]{--bg:#090c0f;--fg:#eaf0f3;--acc:#9fb7c6;--sub:#c3d0d8;--stroke:rgba(234,240,243,.38);--b1:#eaf0f3;--b1t:#0b0f12;
+    --veil:radial-gradient(ellipse at 50% 55%,rgba(0,0,0,0) 55%,rgba(0,0,0,.55) 100%)}
+  .scene{position:absolute;inset:0;will-change:filter,opacity}
+  .lw{position:absolute;inset:0;pointer-events:none}
+  .strip{position:absolute;left:0;will-change:transform}
+  .title{position:absolute;left:50%;white-space:nowrap;font-weight:800;letter-spacing:-.02em;line-height:.9;color:transparent;-webkit-text-stroke:1.5px var(--stroke);opacity:0;will-change:transform,opacity}
+  .prod{position:absolute;left:50%;width:auto;will-change:transform}
+  .shadow{position:absolute;left:50%;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(0,0,0,.4),rgba(0,0,0,0))}
+  .cv{position:absolute;left:50%;transform:translateX(-50%)}
+  .veil{position:absolute;inset:0;pointer-events:none;background:var(--veil)}
   .spot{position:absolute;right:9%;top:50%;height:64%;transform:translateY(-50%) scale(.9);opacity:0;transition:opacity .6s,transform .8s;pointer-events:none}
   .spot img{height:100%;width:auto;display:block}
+  .stage.focus .spot{opacity:1;transform:translateY(-50%) scale(1)}
   .cards{position:absolute;inset:0;pointer-events:none}
   .card{position:absolute;left:6%;top:50%;width:min(420px,38%);transform:translate(-24px,-50%);opacity:0;pointer-events:none;transition:opacity .45s,transform .6s}
   .card.on{opacity:1;transform:translate(0,-50%);pointer-events:auto}
-  .idx{font-size:12px;letter-spacing:.32em;color:#9fb7c6;margin-bottom:14px}
+  .idx{font-size:12px;letter-spacing:.32em;color:var(--acc);margin-bottom:14px}
   .cn{font-size:clamp(26px,3.2vw,48px);font-weight:700;letter-spacing:.04em;line-height:1.05}
-  .cs{margin-top:12px;font-size:clamp(12px,1.1vw,15px);letter-spacing:.24em;color:#c3d0d8;line-height:1.6}
+  .cs{margin-top:12px;font-size:clamp(12px,1.1vw,15px);letter-spacing:.24em;color:var(--sub);line-height:1.6}
   .btns{display:flex;gap:12px;margin-top:26px;flex-wrap:wrap}
-  button{font-family:inherit;font-size:12px;font-weight:600;letter-spacing:.22em;padding:15px 22px;cursor:pointer;border:1px solid #eaf0f3;transition:background .25s,color .25s}
-  .b1{background:#eaf0f3;color:#0b0f12}
-  .b1:hover{background:transparent;color:#eaf0f3}
-  .b2{background:transparent;color:#eaf0f3}
-  .b2:hover{background:#eaf0f3;color:#0b0f12}
-  .bgw,.titles,.tilt,.shadow,.cv{transition:filter .6s,opacity .6s}
-  .stage.focus .bgw,.stage.focus .titles,.stage.focus .tilt,.stage.focus .shadow{filter:blur(9px) brightness(.5)}
-  .stage.focus .cv{opacity:.12;filter:blur(9px)}
-  .stage.focus .spot{opacity:1;transform:translateY(-50%) scale(1)}
-  .loader{position:absolute;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;background:#090c0f;letter-spacing:.5em;font-size:13px;color:#9fb7c6;transition:opacity .8s}
+  .card button{font-family:inherit;font-size:12px;font-weight:600;letter-spacing:.22em;padding:15px 22px;cursor:pointer;border:1px solid var(--fg);transition:background .25s,color .25s}
+  .b1{background:var(--b1);color:var(--b1t)}
+  .b1:hover{background:transparent;color:var(--fg)}
+  .b2{background:transparent;color:var(--fg)}
+  .b2:hover{background:var(--fg);color:var(--bg)}
+  .loader{position:absolute;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:var(--bg);letter-spacing:.5em;font-size:13px;color:var(--acc);transition:opacity .8s}
   .loader.hide{opacity:0;pointer-events:none}
   video{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
-  .tune{position:absolute;right:12px;bottom:12px;z-index:20;width:250px;padding:12px;background:rgba(0,0,0,.78);font-size:11px;letter-spacing:.06em}
-  .tune label{display:grid;grid-template-columns:78px 1fr 38px;gap:6px;align-items:center;margin-bottom:6px}
-  .tune button{width:100%;margin-top:6px;padding:10px;font-size:11px;background:#eaf0f3;color:#0b0f12}
-  .g{position:absolute;z-index:15;pointer-events:none}
+  .g{position:absolute;z-index:40;pointer-events:none}
   .gh{left:0;right:0;height:1px}
   .gv{top:0;bottom:0;width:1px}
+  .tune{position:absolute;top:8px;right:8px;bottom:8px;width:300px;z-index:60;display:flex;flex-direction:column;background:rgba(10,12,14,.93);color:#eaf0f3;font:11px/1.3 system-ui,sans-serif}
+  .tune.min{bottom:auto}
+  .tune.min .tb{display:none}
+  .th{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;font-weight:700;letter-spacing:.14em}
+  .tb{overflow:auto;padding:0 10px 12px}
+  .tune h4{margin:14px 0 6px;font-size:10px;letter-spacing:.2em;color:#9fb7c6}
+  .tune label{display:grid;grid-template-columns:74px 1fr 40px;gap:6px;align-items:center;margin:3px 0}
+  .tune input[type=range]{width:100%;margin:0}
+  .tune output{text-align:right;color:#9fb7c6}
+  .tune button{padding:5px 8px;font-size:10px;letter-spacing:.08em;background:#2b333a;color:#eaf0f3;border:1px solid #46525c;cursor:pointer}
+  .tune .row{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+  .lc{border:1px solid #2f3a42;padding:6px 8px;margin:6px 0}
+  .lh{display:flex;gap:4px;align-items:center;margin-bottom:4px}
+  .lh b{flex:1;font-size:11px}
+  .lh i{font-style:normal;color:#ff9d6e;font-size:9px}
   @media (max-width:820px){
     .card{left:6%;right:6%;width:auto;top:4%;transform:translate(0,-18px)}
     .card.on{transform:none}
     .btns{margin-top:16px}
     .spot{right:50%;height:48%;transform:translate(50%,-50%) scale(.9)}
     .stage.focus .spot{transform:translate(50%,-50%) scale(1)}
-    .title{top:34%}
+    .tune{width:230px}
   }`;
 
   class NordScroll extends HTMLElement {
@@ -122,17 +141,18 @@
     build() {
       const r = this.attachShadow({ mode: 'open' });
       const P = PRODUCTS;
+      const strip = (id) => `<div class="lw" data-l="${id}"><div class="strip"></div></div>`;
       r.innerHTML = `<style>${CSS}</style>
-      <div class="stage">
-        <div class="bgw"><div class="layer" data-l="bg"></div></div>
-        <div class="titles">${P.map(p => `<div class="title">${p.name}</div>`).join('')}</div>
-        <div class="tilt">
-          <div class="layer" data-l="mid"></div>
-          <div class="layer" data-l="ground"></div>
-          ${P.map(p => `<img class="prod" alt="" src="${p.img}">`).join('')}
+      <div class="stage" data-theme="${CFG.theme}">
+        <div class="scene">
+          ${strip('far')}
+          <div class="lw" data-l="titles">${P.map(p => `<div class="title">${p.name}</div>`).join('')}</div>
+          ${strip('fog')}
+          ${strip('ground')}
+          <div class="lw" data-l="products">${P.map(p => `<img class="prod" alt="" src="${p.img}">`).join('')}</div>
+          <div class="lw" data-l="chars"><div class="shadow"></div><canvas class="cv"></canvas></div>
+          ${strip('front')}
         </div>
-        <div class="shadow"></div>
-        <canvas class="cv"></canvas>
         <div class="veil"></div>
         <div class="spot"><img alt=""></div>
         <div class="cards">${P.map((p, i) => `
@@ -143,13 +163,16 @@
       </div>`;
 
       const q = (s) => r.querySelector(s), qa = (s) => [...r.querySelectorAll(s)];
-      this.stage = q('.stage'); this.tilt = q('.tilt'); this.shadow = q('.shadow'); this.cv = q('.cv');
+      this.stage = q('.stage'); this.scene = q('.scene'); this.cv = q('.cv'); this.shadow = q('.shadow');
       this.loader = q('.loader'); this.spotImg = q('.spot img');
       this.titles = qa('.title'); this.prods = qa('.prod'); this.cards = qa('.card');
-      this.layers = CFG.layers.map(l => ({ ...l, el: q(`[data-l="${l.id}"]`), tile: 1, img: null }));
+      this.lw = {}; this.strip = {}; this.imgs = {}; this.tile = {}; this.cur = {};
+      CFG.order.forEach((id) => { this.lw[id] = q(`.lw[data-l="${id}"]`); });
+      STRIPS.forEach((id) => { this.strip[id] = this.lw[id].querySelector('.strip'); });
+      MOVERS.forEach((id) => { this.cur[id] = 0; });
 
       r.addEventListener('click', (e) => {
-        const b = e.target.closest && e.target.closest('button');
+        const b = e.target.closest && e.target.closest('.card button');
         if (!b) return;
         const p = PRODUCTS[+b.dataset.i];
         if (b.dataset.a === 'buy') {
@@ -161,15 +184,17 @@
       });
 
       this.tick = this.tick.bind(this);
-      this.V = 0; this.tv = 0; this.lastP = 0; this.focusT = 0; this.activeUntil = 0;
-      this.lastDrawn = -1; this.lastPp = -1; this.nearest = -1; this.done = false; this.ready = false; this.sec = null;
+      this.V = 0; this.tv = 0; this.rate = 0; this.lastP = 0; this.focusT = 0; this.bl = 14;
+      this.lastDrawn = -1; this.nearest = -1; this.completed = false; this.ready = false; this.sec = null;
+      this.manualT = null; this.dirty = true; this.snap = true;
 
       this.setupVideo(r);
       this.setupGL();
-      if (/[?&]tune/.test(location.search)) this.initTune();
+      this.tuneOn = /[?&]tune/.test(location.search);
+      if (this.tuneOn) this.initTune();
 
       const loadImg = (src) => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
-      const imgsReady = Promise.all(CFG.layers.map(l => loadImg(l.src))).then(arr => { arr.forEach((im, k) => { this.layers[k].img = im; }); });
+      const imgsReady = Promise.all(STRIPS.map(id => loadImg(CFG.layers[id].src))).then(arr => { arr.forEach((im, k) => { this.imgs[STRIPS[k]] = im; }); });
       const vidReady = new Promise(res => { this.vid.addEventListener('canplay', res, { once: true }); this.vid.addEventListener('error', res, { once: true }); });
       const timeout = new Promise(res => setTimeout(res, 12000));
       Promise.race([Promise.all([imgsReady, vidReady]), timeout]).then(() => {
@@ -177,39 +202,10 @@
         const p0 = this.progress().p;
         this.V = Math.min(D, p0 / CFG.holdEnd * D);
         try { this.vid.currentTime = this.V; } catch (e) {}
-        this.tv = this.V; this.lastP = p0;
+        this.tv = this.V; this.lastP = p0; this.snap = true;
+        if (this.tuneOn) this.renderTune();
         this.ready = true;
         this.loader.classList.add('hide');
-      });
-    }
-
-    // Canlı ayar paneli: sitenin adresinin sonuna ?tune=1 ekle
-    initTune() {
-      const defs = [['charScale', 0.2, 1, 0.01], ['feetLine', 0.5, 0.95, 0.005], ['groundTop', 0.5, 0.95, 0.005], ['productH', 0.1, 0.7, 0.01], ['heroX', 0.55, 0.9, 0.01], ['baseSpeed', 150, 900, 10], ['slopeDeg', 0, 12, 0.1]];
-      const box = document.createElement('div');
-      box.className = 'tune';
-      box.innerHTML = defs.map(([k, a, b, st]) => `<label>${k}<input type="range" data-k="${k}" min="${a}" max="${b}" step="${st}" value="${CFG[k]}"><output>${CFG[k]}</output></label>`).join('') + '<button data-copy>DEĞERLERİ KOPYALA</button>';
-      const gf = document.createElement('div'), gg = document.createElement('div'), gh = document.createElement('div');
-      gf.className = 'g gh'; gg.className = 'g gh'; gh.className = 'g gv';
-      gf.style.background = '#ff4d4d'; gg.style.background = '#35e0e0'; gh.style.background = '#ffd84d';
-      this.stage.append(gf, gg, gh, box);
-      const upd = () => { gf.style.top = CFG.feetLine * this.H + 'px'; gg.style.top = CFG.groundTop * this.H + 'px'; gh.style.left = CFG.heroX * this.W + 'px'; };
-      this.updGuides = upd;
-      box.addEventListener('input', (e) => {
-        const k = e.target.dataset.k;
-        if (!k) return;
-        CFG[k] = +e.target.value;
-        e.target.nextElementSibling.textContent = e.target.value;
-        if (k === 'baseSpeed') buildPos();
-        this.resize(); upd();
-      });
-      box.addEventListener('click', (e) => {
-        if (!e.target.dataset.copy) return;
-        const o = {}; defs.forEach(d => { o[d[0]] = CFG[d[0]]; });
-        const txt = JSON.stringify(o, null, 1);
-        (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).catch(() => prompt('Kopyala:', txt));
-        e.target.textContent = 'KOPYALANDI';
-        setTimeout(() => { e.target.textContent = 'DEĞERLERİ KOPYALA'; }, 1500);
       });
     }
 
@@ -281,31 +277,50 @@
       return { p: clamp(-r.top / range, 0, 1), range };
     }
 
+    restart() {
+      this.V = 0; this.tv = 0; this.rate = 0; this.completed = false; this.focusT = 0; this.snap = true; this.lastDrawn = -1;
+      try { this.vid.currentTime = 0; } catch (e) {}
+    }
+
     resize() {
       const W = this.W = this.clientWidth || innerWidth, H = this.H = this.clientHeight || innerHeight;
-      this.tilt.style.transformOrigin = `50% ${CFG.feetLine * 100}%`;
-      this.tilt.style.transform = `rotate(${-CFG.slopeDeg}deg)`;
-      const ch = CFG.charScale * H;
-      Object.assign(this.cv.style, { height: ch + 'px', top: (CFG.feetLine * H - CFG.videoFeet * ch) + 'px' });
-      for (const L of this.layers) {
-        let top = 0, h = H, sizeH = H, bg;
-        if (L.id === 'mid') h = H * 1.4;
-        if (L.id === 'ground') { top = CFG.groundTop * H; sizeH = (1 - CFG.groundTop) * H; h = sizeH + H * 0.45; }
-        const nw = L.img ? L.img.naturalWidth : 1200, nh = L.img ? L.img.naturalHeight : 600;
-        L.tile = nw * (sizeH / nh);
-        const img = L.img ? `url(${L.src}) 0 0 / auto ${sizeH}px repeat-x` : '';
-        if (L.id === 'ground') bg = [img, `linear-gradient(${CFG.groundFill},${CFG.groundFill}) 0 ${sizeH - 2}px / 100% 100% no-repeat`].filter(Boolean).join(',');
-        else if (L.id === 'bg') bg = img || 'linear-gradient(#1a2733,#0b0e10)';
-        else bg = img;
-        const e = L.el.style;
-        e.top = top + 'px'; e.height = h + 'px'; e.width = (W + L.tile * 3) + 'px'; e.background = bg;
+      const Ls = CFG.layers, piv = Ls.chars.y * H;
+      this.stage.dataset.theme = CFG.theme;
+
+      CFG.order.forEach((id, i) => {
+        const l = Ls[id], w = this.lw[id].style;
+        w.zIndex = i + 1; w.display = l.vis ? 'block' : 'none'; w.opacity = l.opacity;
+        w.transformOrigin = `50% ${piv}px`; w.transform = `rotate(${-CFG.slopeDeg * l.tilt}deg)`;
+      });
+
+      for (const id of STRIPS) {
+        const l = Ls[id], el = this.strip[id].style, img = this.imgs[id];
+        const sizeH = l.size * H;
+        const nw = img ? img.naturalWidth : 1200, nh = img ? img.naturalHeight : 600;
+        const tile = this.tile[id] = nw * (sizeH / nh);
+        let bg = '';
+        if (img) bg = `url(${l.src}) 0 0 / auto ${sizeH}px repeat-x`;
+        else if (this.tuneOn) bg = `linear-gradient(90deg,rgba(90,110,130,.35) 50%,rgba(90,110,130,.12) 50%) 0 0 / ${tile / 10}px 100% repeat-x`;
+        if (l.fill) bg = [bg, `linear-gradient(${l.fill},${l.fill}) 0 ${sizeH - 2}px / 100% 100% no-repeat`].filter(Boolean).join(',');
+        el.top = (l.y * H) + 'px'; el.height = (sizeH + (l.fill ? H * 0.5 : 0)) + 'px';
+        el.width = (W + tile * 3) + 'px'; el.background = bg;
       }
-      const ph = CFG.productH * H, bottomY = CFG.groundTop * H + 0.012 * H;
-      this.prods.forEach(p => { p.style.height = ph + 'px'; p.style.top = (bottomY - ph) + 'px'; });
-      this.titles.forEach((t, i) => { t.style.fontSize = Math.min(W * 0.14, W * 0.96 / (PRODUCTS[i].name.length * 0.64)) + 'px'; });
+
+      const pl = Ls.products, ph = pl.size * H;
+      this.prods.forEach(p => { p.style.height = ph + 'px'; p.style.top = (pl.y * H - ph) + 'px'; });
+
+      const tl = Ls.titles;
+      this.titles.forEach((t, i) => {
+        t.style.fontSize = Math.min(W * 0.14, W * 0.96 / (PRODUCTS[i].name.length * 0.64)) * tl.size + 'px';
+        t.style.top = (tl.y * H) + 'px';
+      });
+
+      const ch = Ls.chars.size * H;
+      Object.assign(this.cv.style, { height: ch + 'px', top: (Ls.chars.y * H - CFG.videoFeet * ch) + 'px' });
       const sw = 0.5 * ch, sh = 0.045 * ch;
-      Object.assign(this.shadow.style, { width: sw + 'px', height: sh + 'px', top: (CFG.feetLine * H - sh * 0.5) + 'px' });
-      this.lastPp = -1;
+      Object.assign(this.shadow.style, { width: sw + 'px', height: sh + 'px', top: (Ls.chars.y * H - sh * 0.5) + 'px' });
+
+      this.dirty = true;
       if (this.updGuides) this.updGuides();
     }
 
@@ -313,62 +328,172 @@
       this._raf = requestAnimationFrame(this.tick);
       const dt = Math.min((now - this.lastNow) / 1000, 0.1); this.lastNow = now;
       if (!this.ready) return;
-      const vid = this.vid, W = this.W;
+      const vid = this.vid, W = this.W, H = this.H, Ls = CFG.layers, manual = this.manualT != null;
 
-      // scroll durumu
+      // ── scroll durumu
       const { p: prog, range } = this.progress();
       const dprog = prog - this.lastP, dpx = dprog * range; this.lastP = prog;
-      if (dpx > 1.5) { this.focusT = 0; this.activeUntil = now + 220; this.V = Math.min(D, this.V + dprog / CFG.holdEnd * D); }
-      else if (dpx < -1.5) this.focusT = 1;
-      if (prog < 0.005 || prog >= 0.995) this.focusT = 0;
+      if (!manual) {
+        if (prog >= 0.995 && !this.completed) { this.completed = true; this.focusT = 0; try { vid.currentTime = D - 0.04; } catch (e) {} }
+        if (this.completed && prog < 0.03) this.restart();      // sayfa başına dönünce 1. üründen yeniden başla
+        else if (!this.completed) {
+          if (dpx > 1.5) { this.focusT = 0; this.V = Math.min(D, this.V + dprog / Math.max(CFG.holdEnd, 0.2) * D * CFG.boost, vid.currentTime + CFG.backlog); }
+          else if (dpx < -1.5 && prog < 0.995) this.focusT = 1;
+          if (prog < 0.02) this.focusT = 0;
+        }
+      }
+      const waiting = this.completed && prog >= 0.03 && prog < 0.995;
 
-      // video: aşağı scroll = sabit hızda oynat, durunca/yukarı scroll = dur
-      const target = Math.min(this.V + CFG.lead, D - 0.03), gap = target - vid.currentTime;
-      const want = now < this.activeUntil && this.focusT === 0 && gap > 0 && prog < 0.995;
-      if (want) {
-        vid.playbackRate = clamp(1 + (gap - 1.5) * 0.1, 1, CFG.maxRate);
+      // ── tempo: ödenmiş süreye (V) doğru yumuşak kalkış, üstel duruş
+      const gap = this.V - vid.currentTime;
+      const allowed = !manual && !this.completed && this.focusT === 0;
+      const cap = allowed ? clamp(gap / Math.max(CFG.release, 0.05), 0, CFG.maxRate) : 0;
+      if (allowed) this.rate = cap >= this.rate ? Math.min(cap, this.rate + dt / Math.max(CFG.attack, 0.02)) : cap;
+      else this.rate += (0 - this.rate) * (1 - Math.exp(-dt / Math.max(CFG.release * 0.6, 0.05)));
+      if (manual) { if (!vid.paused) vid.pause(); }
+      else if (this.rate > 0.04 && vid.currentTime < D - 0.03) {
+        vid.playbackRate = clamp(this.rate, 0.0625, 4);
         if (vid.paused) vid.play().catch(() => {});
       } else if (!vid.paused) vid.pause();
-      if (prog >= 0.995) { if (!this.done) { this.done = true; vid.pause(); try { vid.currentTime = D - 0.04; } catch (e) {} } }
-      else if (prog < 0.98) this.done = false;
 
-      // 60 fps akıcılık için video zamanını interpole et
-      if (!vid.paused && !vid.seeking) {
-        this.tv += dt * vid.playbackRate;
+      // ── 60 fps akıcılık için video zamanını interpole et
+      if (!manual && !vid.paused && !vid.seeking) {
+        this.tv += dt * this.rate;
         const e = vid.currentTime - this.tv;
         this.tv += Math.abs(e) > 0.3 ? e : e * 0.08;
       } else this.tv += (vid.currentTime - this.tv) * 0.35;
 
       if (vid.currentTime !== this.lastDrawn) { this.draw(); this.lastDrawn = vid.currentTime; }
 
-      const s = this.H / 1080, Pp = pos(this.tv) * s;
-      if (Math.abs(Pp - this.lastPp) > 0.01) {
-        this.lastPp = Pp;
-        for (const L of this.layers) L.el.style.transform = `translate3d(${-((Pp * L.f) % L.tile)}px,0,0)`;
-        const hx = (CFG.heroX - 0.5) * W;
-        let best = 1e9, bi = 0;
+      // ── katmanlar: her biri kendi hızında, ön katmanlar gecikmeli durur
+      const s = H / 1080, Pp = pos(this.tv) * s;
+      let changed = this.dirty; this.dirty = false;
+      for (const id of MOVERS) {
+        const l = Ls[id], tgt = Pp * l.speed;
+        const k = (l.lag > 0 && !this.snap) ? 1 - Math.exp(-dt / l.lag) : 1;
+        const nc = this.cur[id] + (tgt - this.cur[id]) * k;
+        if (Math.abs(nc - this.cur[id]) > 0.004) changed = true;
+        this.cur[id] = nc;
+      }
+      this.snap = false;
+
+      const hx = (CFG.heroX - 0.5) * W;
+      const dxP = PRODUCTS.map(p => pos(p.t) * s * Ls.products.speed - this.cur.products);
+      if (changed) {
+        for (const id of STRIPS) this.strip[id].style.transform = `translate3d(${-(this.cur[id] % this.tile[id])}px,0,0)`;
         PRODUCTS.forEach((p, i) => {
-          const dxh = pos(p.t) * s - Pp, a = Math.abs(dxh);
-          this.prods[i].style.transform = `translate3d(${hx + dxh}px,0,0) translateX(-50%)`;
-          const pr = 1 - Math.min(a / (W * 0.8), 1);
+          this.prods[i].style.transform = `translate3d(${hx + dxP[i]}px,0,0) translateX(-50%)`;
+          const pr = 1 - Math.min(Math.abs(dxP[i]) / (W * 0.8), 1);
           this.titles[i].style.opacity = (pr * pr * (3 - 2 * pr)) * 0.95;
-          this.titles[i].style.transform = `translate(calc(-50% + ${dxh * 0.3}px),0)`;
-          if (a < best) { best = a; bi = i; }
-          this._a = this._a || []; this._a[i] = a;
+          this.titles[i].style.transform = `translate(calc(-50% + ${pos(p.t) * s * Ls.titles.speed - this.cur.titles}px),0)`;
         });
-        this.nearestIdx = bi;
       }
 
-      // kartlar + odak modu
-      const bi = this.nearestIdx || 0;
-      this.stage.classList.toggle('focus', this.focusT === 1);
+      // ── yakın ürün, kartlar, odak
+      let bi = 0, best = 1e9;
+      dxP.forEach((d, i) => { if (Math.abs(d) < best) { best = Math.abs(d); bi = i; } });
+      this.stage.classList.toggle('focus', this.focusT === 1 && !waiting);
       this.cards.forEach((c, i) => {
-        const a = (this._a && this._a[i]) || 1e9;
+        const a = Math.abs(dxP[i]);
         let on = c.classList.contains('on') ? a < W * 0.2 : a < W * 0.12;
         if (this.focusT === 1) on = i === bi;
+        if (waiting) on = false;
         c.classList.toggle('on', on);
       });
       if (this.nearest !== bi) { this.nearest = bi; this.spotImg.src = PRODUCTS[bi].img; }
+
+      // ── blur: odak modu, final çıkışı (son üründen sonra), bekleme (geri dönüşte) ve giriş
+      let tb = 0;
+      if (!manual) {
+        if (this.focusT === 1) tb = 9;
+        tb = Math.max(tb, clamp((prog - CFG.holdEnd) / Math.max(0.995 - CFG.holdEnd, 0.01), 0, 1) * 14);
+        if (waiting) tb = 14;
+      }
+      this.bl += (tb - this.bl) * (1 - Math.exp(-dt / 0.28));
+      const sc = this.scene.style;
+      if (this.bl > 0.05) { sc.filter = `blur(${this.bl.toFixed(2)}px)`; sc.opacity = (1 - 0.55 * this.bl / 14).toFixed(3); }
+      else if (sc.filter) { sc.filter = ''; sc.opacity = ''; }
+    }
+
+    // ───────── Layout paneli: sitenin adresinin sonuna ?tune=1 ekle ─────────
+    initTune() {
+      const root = document.createElement('div');
+      root.className = 'tune';
+      this.stage.appendChild(root);
+      this.tuneRoot = root;
+      const gf = document.createElement('div'), gh = document.createElement('div');
+      gf.className = 'g gh'; gh.className = 'g gv';
+      gf.style.background = '#ff4d4d'; gh.style.background = '#e0a800';
+      this.stage.append(gf, gh);
+      this.updGuides = () => { gf.style.top = CFG.layers.chars.y * this.H + 'px'; gh.style.left = CFG.heroX * this.W + 'px'; };
+
+      root.addEventListener('input', (e) => {
+        const t = e.target, d = t.dataset;
+        if (d.time != null) {
+          this.manualT = +t.value; this.vid.currentTime = this.manualT; this.tv = this.manualT; this.snap = true;
+        } else if (d.g) {
+          CFG[d.g] = +t.value;
+          if (d.g === 'baseSpeed') buildPos();
+          this.resize();
+        } else if (d.l) {
+          CFG.layers[d.l][d.f] = +t.value;
+          this.resize();
+        } else return;
+        if (t.nextElementSibling) t.nextElementSibling.textContent = (+t.value).toFixed(2);
+      });
+      root.addEventListener('click', (e) => {
+        const b = e.target.closest('button'), t = e.target;
+        if (t.dataset.vis) { CFG.layers[t.dataset.vis].vis = t.checked; this.resize(); return; }
+        if (!b) return;
+        const a = b.dataset.act, id = b.dataset.l, o = CFG.order, i = o.indexOf(id);
+        if (a === 'min') root.classList.toggle('min');
+        else if (a === 'jump') { this.manualT = +b.dataset.v; this.vid.currentTime = this.manualT; this.tv = this.manualT; this.snap = true; this.renderTune(); }
+        else if (a === 'live') { this.manualT = null; this.V = this.vid.currentTime; this.completed = false; this.lastP = this.progress().p; this.renderTune(); }
+        else if (a === 'theme') { CFG.theme = CFG.theme === 'light' ? 'dark' : 'light'; this.resize(); this.renderTune(); }
+        else if (a === 'front' && i < o.length - 1) { [o[i], o[i + 1]] = [o[i + 1], o[i]]; this.resize(); this.renderTune(); }
+        else if (a === 'back' && i > 0) { [o[i], o[i - 1]] = [o[i - 1], o[i]]; this.resize(); this.renderTune(); }
+        else if (a === 'reset') { Object.assign(CFG, JSON.parse(DEF)); buildPos(); this.resize(); this.renderTune(); }
+        else if (a === 'copy') {
+          const out = { theme: CFG.theme, slopeDeg: CFG.slopeDeg, baseSpeed: CFG.baseSpeed, heroX: CFG.heroX, boost: CFG.boost, attack: CFG.attack, release: CFG.release, backlog: CFG.backlog, maxRate: CFG.maxRate, order: CFG.order, layers: {} };
+          CFG.order.forEach((k) => { const l = CFG.layers[k]; out.layers[k] = { speed: l.speed, y: l.y, size: l.size, opacity: l.opacity, tilt: l.tilt, lag: l.lag, vis: l.vis }; });
+          const txt = JSON.stringify(out);
+          (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).catch(() => prompt('Kopyala:', txt));
+          b.textContent = 'KOPYALANDI'; setTimeout(() => { b.textContent = 'DEĞERLERİ KOPYALA'; }, 1500);
+        }
+      });
+      this.renderTune();
+    }
+
+    renderTune() {
+      const sl = (attrs, name, a, b, st, v) => `<label>${name}<input type="range" ${attrs} min="${a}" max="${b}" step="${st}" value="${v}"><output>${(+v).toFixed(2)}</output></label>`;
+      const GF = [['slopeDeg', 'eğim °', 0, 12, 0.1], ['baseSpeed', 'dünya hızı', 150, 900, 10], ['heroX', 'ürün durağı', 0.55, 0.9, 0.01], ['boost', 'scroll gücü', 0.5, 3, 0.05], ['attack', 'kalkış sn', 0.05, 1, 0.05], ['release', 'duruş sn', 0.2, 2, 0.05], ['backlog', 'maks süre sn', 1, 10, 0.5], ['maxRate', 'maks tempo', 1, 2, 0.05]];
+      const S = { speed: ['speed', 'hız ×', 0, 4, 0.05], y: ['y', 'dikey konum', 0, 1.2, 0.005], size: ['size', 'boyut', 0.05, 1.5, 0.005], opacity: ['opacity', 'opaklık', 0, 1, 0.05], tilt: ['tilt', 'eğim ×', 0, 1.2, 0.05], lag: ['lag', 'gecikme sn', 0, 0.6, 0.01] };
+      const F = {
+        strip: ['speed', 'y', 'size', 'opacity', 'tilt', 'lag'],
+        products: ['speed', 'y', 'size', 'opacity', 'tilt', 'lag'],
+        titles: ['speed', 'y', 'size', 'opacity'],
+        chars: ['y', 'size', 'opacity', 'tilt']
+      };
+      const NAME = { products: { y: 'taban y', size: 'boy' }, chars: { y: 'ayak y', size: 'boyut' }, titles: { speed: 'paralaks' } };
+      const layers = [...CFG.order].reverse().map((id) => {
+        const l = CFG.layers[id];
+        const miss = l.type === 'strip' && !this.imgs[id] ? '<i>görsel yok</i>' : '';
+        const rows = F[l.type].map((f) => { const d = S[f]; return sl(`data-l="${id}" data-f="${f}"`, (NAME[l.type] && NAME[l.type][f]) || d[1], d[2], d[3], d[4], l[f]); }).join('');
+        return `<div class="lc"><div class="lh"><input type="checkbox" data-vis="${id}" ${l.vis ? 'checked' : ''}><b>${l.label}</b>${miss}<button data-act="front" data-l="${id}">▲</button><button data-act="back" data-l="${id}">▼</button></div>${rows}</div>`;
+      }).join('');
+      this.tuneRoot.innerHTML = `
+        <div class="th">LAYOUT PANELİ<button data-act="min">–</button></div>
+        <div class="tb">
+          <h4>ZAMAN (sahneyi scroll'suz gör)</h4>
+          <input type="range" data-time min="0" max="${D}" step="0.05" value="${this.manualT == null ? this.tv : this.manualT}" style="width:100%">
+          <div class="row">${PRODUCTS.map((p, i) => `<button data-act="jump" data-v="${p.t}">ÜRÜN ${i + 1}</button>`).join('')}<button data-act="live">SCROLL'A DÖN</button></div>
+          <h4>GENEL</h4>
+          ${GF.map(([k, n, a, b, st]) => sl(`data-g="${k}"`, n, a, b, st, CFG[k])).join('')}
+          <div class="row"><button data-act="theme">TEMA: ${CFG.theme === 'light' ? 'AÇIK' : 'KOYU'}</button></div>
+          <h4>KATMANLAR (üstteki = en önde)</h4>
+          ${layers}
+          <div class="row"><button data-act="copy">DEĞERLERİ KOPYALA</button><button data-act="reset">SIFIRLA</button></div>
+        </div>`;
     }
   }
 
