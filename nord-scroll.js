@@ -10,7 +10,7 @@
       const sc = document.currentScript || [...document.scripts].reverse().find(x => /nord-scroll\.js/.test(x.src));
       if (sc && sc.src) return sc.src.replace(/\/nord-scroll\.js.*$/, '');
     } catch (e) {}
-    return 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@2.4';
+    return 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@2.5';
   })();
 
   // ───────── AYARLAR (?tune=1 paneli bu değerleri canlı değiştirir, KOPYALA ile alırsın) ─────────
@@ -25,15 +25,16 @@
     baseSpeed: 440,          // dünya hızı px/sn (1080p) → ayaklar kayıyorsa ayarla
     speedKeys: [[0, 1], [8, 1], [10, 1.7], [16, 1.7], [18, 0.55], [24, 0.55], [27, 1], [32, 1]], // [sn, hız çarpanı] klip 1-4
     heroX: 0.72,             // ürünün durağı (ekran genişliği oranı)
-    holdEnd: 0.9,            // scroll'un son %10'u: video biter, sahne blura girer
-    boost: 1.3,               // scroll başına yürüyüş gücü (section kısaldıkça etkisi artar)
+    holdEnd: 0.7,            // video bu scroll noktasında biter; kalan %30 videonun yetişmesi için tampon
+    upWalks: false,          // true: yukarı scroll da yürütür. false: yukarı scroll hiçbir şey yapmaz
+    boost: 1,                 // scroll başına yürüyüş gücü (section kısaldıkça etkisi artar)
     attack: 0.25,            // kalkış yumuşaklığı (sn)
     release: 0.45,           // duruş yumuşaklığı (sn)
-    backlog: 6,              // scroll bıraktıktan sonra yürüyüşün sürebileceği en fazla süre (sn)
-    maxRate: 1.3,            // sert scroll'da en yüksek tempo
+    backlog: 2,              // scroll bıraktıktan sonra yürüyüşün sürebileceği en fazla süre (sn)
+    maxRate: 1.6,            // sert scroll'da en yüksek tempo
     cropRight: 0.02,         // videonun sağ kenarından kırpılan pay (0.02 = %2)
     keyLo: 0.08, keyHi: 0.26, spill: 1,                    // chromakey: alt eşik, üst eşik, yeşil sızıntı temizliği (0-1)
-    lateFrom: 24, lateLo: 0.12, lateHi: 0.30, lateSpill: 1, // son klip (24. sn sonrası) için ayrı eşikler
+    lateFrom: 24, lateLo: 0.08, lateHi: 0.26, lateSpill: 1, // son klip (24. sn sonrası) için ayrı eşikler
     order: ['far', 'titles', 'ground', 'fog', 'chars', 'products', 'front'],   // arkadan öne
     layers: {
       far:      { type: 'strip',    label: 'Dağ / orman (en arka)', src: BASE + '/world/far.webp',    speed: 0.05, y: 0.08,  size: 0.275, opacity: 0.7, tilt: 1, lag: 0,    vis: true },
@@ -302,7 +303,7 @@
     }
 
     restart() {
-      this.V = 0; this.tv = 0; this.rate = 0; this.completed = false; this.focusT = 0; this.snap = true; this.lastDrawn = -1;
+      this.V = 0; this.tv = 0; this.rate = 0; this.completed = false; this.leftEnd = false; this.focusT = 0; this.snap = true; this.lastDrawn = -1;
       try { this.vid.currentTime = 0; } catch (e) {}
     }
 
@@ -363,19 +364,18 @@
       const { p: prog, range } = this.progress();
       const dprog = prog - this.lastP, dpx = dprog * range; this.lastP = prog;
       if (!manual) {
-        if (prog >= 0.995 && !this.completed) { this.completed = true; this.focusT = 0; try { vid.currentTime = D - 0.04; } catch (e) {} }
-        if (this.completed && prog < 0.03) this.restart();      // sayfa başına dönünce 1. üründen yeniden başla
-        else if (!this.completed) {
-          if (dpx > 1.5) { this.upAcc = 0; this.focusT = 0; this.V = Math.min(D, this.V + dprog / Math.max(CFG.holdEnd, 0.2) * D * CFG.boost, vid.currentTime + CFG.backlog); }
-          else if (dpx < -1.5 && prog < 0.995) { this.upAcc = (this.upAcc || 0) - dpx; if (this.upAcc > 40) this.focusT = 1; }
-          if (prog < 0.02) this.focusT = 0;
+        if (!this.completed && vid.currentTime >= D - 0.1) this.completed = true;     // video bitti → sahne blurda bekler
+        if (prog >= 0.995) this.leftEnd = true;                                       // banner'ı aşağıdan terk etti
+        if ((this.completed || this.leftEnd) && prog < 0.03) this.restart();         // sayfa başına dönünce 1. üründen yeniden başla
+        else if (!this.completed && (dpx > 1.5 || (CFG.upWalks && dpx < -1.5))) {
+          this.V = Math.min(D, this.V + Math.abs(dprog) / Math.max(CFG.holdEnd, 0.2) * D * CFG.boost, vid.currentTime + CFG.backlog);
         }
       }
-      const waiting = this.completed && prog >= 0.03 && prog < 0.995;
+      const waiting = this.completed && prog >= 0.03;
 
       // ── tempo: ödenmiş süreye (V) doğru yumuşak kalkış, üstel duruş
       const gap = this.V - vid.currentTime;
-      const allowed = !manual && !this.completed && this.focusT === 0;
+      const allowed = !manual && !this.completed;
       const cap = allowed ? clamp(gap / Math.max(CFG.release, 0.05), 0, CFG.maxRate) : 0;
       if (allowed) this.rate = cap >= this.rate ? Math.min(cap, this.rate + dt / Math.max(CFG.attack, 0.02)) : cap;
       else this.rate += (0 - this.rate) * (1 - Math.exp(-dt / Math.max(CFG.release * 0.6, 0.05)));
@@ -421,11 +421,9 @@
       // ── yakın ürün, kartlar, odak
       let bi = 0, best = 1e9;
       dxP.forEach((d, i) => { if (Math.abs(d) < best) { best = Math.abs(d); bi = i; } });
-      this.stage.classList.toggle('focus', this.focusT === 1 && !waiting);
       this.cards.forEach((c, i) => {
         const a = Math.abs(dxP[i]);
         let on = c.classList.contains('on') ? a < W * 0.2 : a < W * 0.12;
-        if (this.focusT === 1) on = i === bi;
         if (waiting) on = false;
         c.classList.toggle('on', on);
       });
@@ -433,16 +431,14 @@
       // ── blur: odak modu, final çıkışı (son üründen sonra), bekleme (geri dönüşte) ve giriş
       let tb = 0;
       if (!manual) {
-        if (this.focusT === 1) tb = 9;
         const lastT = PRODUCTS[PRODUCTS.length - 1].t;
         const exitT = clamp((this.tv - (lastT + 1.5)) / Math.max(D - lastT - 1.5, 0.5), 0, 1);
-        const exitS = clamp((prog - 0.97) / 0.025, 0, 1);
-        tb = Math.max(tb, Math.max(exitT, exitS) * 14);
+        tb = Math.max(tb, exitT * 14);
         if (waiting) tb = 14;
       }
       this.bl += (tb - this.bl) * (1 - Math.exp(-dt / 0.28));
       const sc = this.scene.style;
-      if (this.bl > 0.05) { sc.filter = `blur(${this.bl.toFixed(2)}px)`; sc.opacity = (1 - 0.55 * this.bl / 14).toFixed(3); }
+      if (this.bl > 0.05) { sc.filter = `blur(${this.bl.toFixed(2)}px)`; sc.opacity = (1 - 0.1 * this.bl / 14).toFixed(3); }
       else if (sc.filter) { sc.filter = ''; sc.opacity = ''; }
     }
 
@@ -480,13 +476,14 @@
         if (a === 'min') root.classList.toggle('min');
         else if (a === 'jump') { this.manualT = +b.dataset.v; this.vid.currentTime = this.manualT; this.tv = this.manualT; this.snap = true; this.renderTune(); }
         else if (a === 'live') { this.manualT = null; this.V = this.vid.currentTime; this.completed = false; this.lastP = this.progress().p; this.renderTune(); }
+        else if (a === 'up') { CFG.upWalks = !CFG.upWalks; this.renderTune(); }
         else if (a === 'dbg') { this.dbg = !this.dbg; this.lastDrawn = -1; this.renderTune(); }
         else if (a === 'theme') { CFG.theme = CFG.theme === 'light' ? 'dark' : 'light'; this.resize(); this.renderTune(); }
         else if (a === 'front' && i < o.length - 1) { [o[i], o[i + 1]] = [o[i + 1], o[i]]; this.resize(); this.renderTune(); }
         else if (a === 'back' && i > 0) { [o[i], o[i - 1]] = [o[i - 1], o[i]]; this.resize(); this.renderTune(); }
         else if (a === 'reset') { Object.assign(CFG, JSON.parse(DEF)); buildPos(); this.resize(); this.renderTune(); }
         else if (a === 'copy') {
-          const out = { cropRight: CFG.cropRight, keyLo: CFG.keyLo, keyHi: CFG.keyHi, spill: CFG.spill, lateFrom: CFG.lateFrom, lateLo: CFG.lateLo, lateHi: CFG.lateHi, lateSpill: CFG.lateSpill, theme: CFG.theme, slopeDeg: CFG.slopeDeg, charX: CFG.charX, cardX: CFG.cardX, cardY: CFG.cardY, baseSpeed: CFG.baseSpeed, heroX: CFG.heroX, boost: CFG.boost, attack: CFG.attack, release: CFG.release, backlog: CFG.backlog, maxRate: CFG.maxRate, order: CFG.order, layers: {} };
+          const out = { cropRight: CFG.cropRight, keyLo: CFG.keyLo, keyHi: CFG.keyHi, spill: CFG.spill, lateFrom: CFG.lateFrom, lateLo: CFG.lateLo, lateHi: CFG.lateHi, lateSpill: CFG.lateSpill, theme: CFG.theme, slopeDeg: CFG.slopeDeg, charX: CFG.charX, cardX: CFG.cardX, cardY: CFG.cardY, baseSpeed: CFG.baseSpeed, heroX: CFG.heroX, holdEnd: CFG.holdEnd, upWalks: CFG.upWalks, boost: CFG.boost, attack: CFG.attack, release: CFG.release, backlog: CFG.backlog, maxRate: CFG.maxRate, order: CFG.order, layers: {} };
           CFG.order.forEach((k) => { const l = CFG.layers[k]; out.layers[k] = { speed: l.speed, y: l.y, size: l.size, opacity: l.opacity, tilt: l.tilt, lag: l.lag, vis: l.vis }; });
           const txt = JSON.stringify(out);
           (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).catch(() => prompt('Kopyala:', txt));
@@ -498,7 +495,7 @@
 
     renderTune() {
       const sl = (attrs, name, a, b, st, v) => `<label>${name}<input type="range" ${attrs} min="${a}" max="${b}" step="${st}" value="${v}"><output>${(+v).toFixed(2)}</output></label>`;
-      const GF = [['slopeDeg', 'eğim °', 0, 20, 0.1], ['charX', 'karakter x', 0.15, 0.6, 0.01], ['cardX', 'kart x', 0, 0.7, 0.01], ['cardY', 'kart y', 0.2, 0.85, 0.01], ['baseSpeed', 'dünya hızı', 150, 900, 10], ['heroX', 'ürün durağı', 0.55, 0.9, 0.01], ['boost', 'scroll gücü', 0.5, 3, 0.05], ['attack', 'kalkış sn', 0.05, 1, 0.05], ['release', 'duruş sn', 0.2, 2, 0.05], ['backlog', 'maks süre sn', 1, 10, 0.5], ['maxRate', 'maks tempo', 1, 2, 0.05]];
+      const GF = [['slopeDeg', 'eğim °', 0, 20, 0.1], ['charX', 'karakter x', 0.15, 0.6, 0.01], ['cardX', 'kart x', 0, 0.7, 0.01], ['cardY', 'kart y', 0.2, 0.85, 0.01], ['baseSpeed', 'dünya hızı', 150, 900, 10], ['heroX', 'ürün durağı', 0.55, 0.9, 0.01], ['holdEnd', 'bitiş noktası', 0.4, 0.95, 0.01], ['boost', 'scroll gücü', 0.5, 3, 0.05], ['attack', 'kalkış sn', 0.05, 1, 0.05], ['release', 'duruş sn', 0.2, 2, 0.05], ['backlog', 'maks süre sn', 1, 10, 0.5], ['maxRate', 'maks tempo', 1, 2, 0.05]];
       const GK = [['cropRight', 'sağ kırpma', 0, 0.1, 0.005], ['keyLo', 'eşik alt', 0.02, 0.4, 0.005], ['keyHi', 'eşik üst', 0.05, 0.6, 0.005], ['spill', 'yeşil sızıntı', 0, 1, 0.05], ['lateFrom', 'son klip sn', 16, 32, 0.5], ['lateLo', 'son: eşik alt', 0.02, 0.4, 0.005], ['lateHi', 'son: eşik üst', 0.05, 0.6, 0.005], ['lateSpill', 'son: sızıntı', 0, 1, 0.05]];
       const S = { speed: ['speed', 'hız ×', 0, 4, 0.05], y: ['y', 'dikey konum', 0, 1.2, 0.005], size: ['size', 'boyut', 0.05, 1.5, 0.005], opacity: ['opacity', 'opaklık', 0, 1, 0.05], tilt: ['tilt', 'eğim ×', 0, 1.2, 0.05], lag: ['lag', 'gecikme sn', 0, 0.6, 0.01] };
       const F = {
@@ -522,6 +519,7 @@
           <div class="row">${PRODUCTS.map((p, i) => `<button data-act="jump" data-v="${p.t}">ÜRÜN ${i + 1}</button>`).join('')}<button data-act="live">SCROLL'A DÖN</button></div>
           <h4>GENEL</h4>
           ${GF.map(([k, n, a, b, st]) => sl(`data-g="${k}"`, n, a, b, st, CFG[k])).join('')}
+          <div class="row"><button data-act="up">YUKARI SCROLL YÜRÜTSÜN: ${CFG.upWalks ? 'EVET' : 'HAYIR'}</button></div>
           <div class="row"><button data-act="theme">TEMA: ${CFG.theme === 'light' ? 'AÇIK' : 'KOYU'}</button></div>
           <h4>CHROMAKEY (karakter arka planı)</h4>
           ${GK.map(([k, n, a, b, st]) => sl(`data-g="${k}"`, n, a, b, st, CFG[k])).join('')}
