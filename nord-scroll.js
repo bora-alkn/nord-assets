@@ -1,17 +1,20 @@
 /* NORD VANGARD hero | Wix Studio Custom Element | tag name: nord-scroll */
-/* UYARI: jsDelivr 20 MB üstü dosya sunmaz; kod/dosya güncellemesinde Release numarasını artırıp BASE'deki @1.2'yi değiştir. */
+/* UYARI: jsDelivr 20 MB üstü dosya sunmaz; kod/dosya güncellemesinde Release numarasını artırıp BASE'deki @1.3'ü değiştir. */
 (() => {
   'use strict';
   if (customElements.get('nord-scroll')) return;
 
-  const BASE = 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@1.2';
+  const BASE = 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@1.3';
 
   // ───────── AYARLAR (?tune=1 paneli bu değerleri canlı değiştirir, KOPYALA ile alırsın) ─────────
   const CFG = {
     video: { desktop: BASE + '/video/walk_1080.mp4', mobile: BASE + '/video/walk_720.mp4', duration: 32 },
     theme: 'light',          // 'light' | 'dark'
     videoFeet: 0.94,         // videoda ayakların kadrajın üstünden konumu (alttan %6)
-    slopeDeg: 5.7,           // %10 eğim
+    slopeDeg: 12,            // yokuş eğimi (derece)
+    charX: 0.30,             // karakterlerin yatay konumu (ekran genişliği oranı, 0.5 = tam orta)
+    cardX: 0.06,             // ürün kartının sol kenarı (ekran genişliği oranı)
+    cardY: 0.70,             // ürün kartının dikey ortası (ekran yüksekliği oranı)
     baseSpeed: 450,          // dünya hızı px/sn (1080p) → ayaklar kayıyorsa ayarla
     speedKeys: [[0, 1], [8, 1], [10, 1.7], [16, 1.7], [18, 0.55], [24, 0.55], [27, 1], [32, 1]], // [sn, hız çarpanı] klip 1-4
     heroX: 0.74,             // ürünün durağı (ekran genişliği oranı)
@@ -19,17 +22,17 @@
     boost: 1,                // scroll başına yürüyüş gücü (section kısaldıkça etkisi artar)
     attack: 0.25,            // kalkış yumuşaklığı (sn)
     release: 0.8,            // duruş yumuşaklığı (sn)
-    backlog: 4,              // scroll bıraktıktan sonra yürüyüşün sürebileceği en fazla süre (sn)
+    backlog: 6,              // scroll bıraktıktan sonra yürüyüşün sürebileceği en fazla süre (sn)
     maxRate: 1.2,            // sert scroll'da en yüksek tempo
     key: [0.12, 0.40],       // chromakey eşikleri
-    order: ['far', 'titles', 'fog', 'ground', 'products', 'chars', 'front'],   // arkadan öne
+    order: ['far', 'titles', 'chars', 'ground', 'fog', 'products', 'front'],   // arkadan öne
     layers: {
-      far:      { type: 'strip',    label: 'Dağ / orman (en arka)', src: BASE + '/world/far.webp',    speed: 0.25, y: 0.18,  size: 0.64,  opacity: 1,   tilt: 1, lag: 0,    vis: true },
-      titles:   { type: 'titles',   label: 'Dev ürün başlığı',                                        speed: 0.3,  y: 0.20,  size: 1,     opacity: 1,   tilt: 0,          vis: true },
-      fog:      { type: 'strip',    label: 'Sis',                   src: BASE + '/world/fog.webp',    speed: 0.5,  y: 0.50,  size: 0.34,  opacity: 0.9, tilt: 1, lag: 0,    vis: true },
-      ground:   { type: 'strip',    label: 'Çimen zemin',           src: BASE + '/world/ground.webp', speed: 1,    y: 0.795, size: 0.205, opacity: 1,   tilt: 1, lag: 0,    vis: true, fill: '#93a08f' },
-      products: { type: 'products', label: 'Ürün mockup',                                             speed: 1,    y: 0.81,  size: 0.30,  opacity: 1,   tilt: 1, lag: 0,    vis: true },
-      chars:    { type: 'chars',    label: 'Karakterler',                                                          y: 0.80,  size: 0.5,   opacity: 1,   tilt: 0,          vis: true },
+      far:      { type: 'strip',    label: 'Dağ / orman (en arka)', src: BASE + '/world/far.webp',    speed: 0.25, y: 0,     size: 0.64,  opacity: 1,   tilt: 1, lag: 0,    vis: true },
+      titles:   { type: 'titles',   label: 'Dev ürün başlığı',                                        speed: 0.45, y: 0.255, size: 1,     opacity: 1,   tilt: 0,          vis: true },
+      fog:      { type: 'strip',    label: 'Sis',                   src: BASE + '/world/fog.webp',    speed: 0.5,  y: 0.095, size: 0.34,  opacity: 0.9, tilt: 1, lag: 0,    vis: true },
+      ground:   { type: 'strip',    label: 'Çimen zemin',           src: BASE + '/world/ground.webp', speed: 2.4,  y: 0.285, size: 0.205, opacity: 1,   tilt: 1, lag: 0,    vis: true, fill: '#93a08f' },
+      products: { type: 'products', label: 'Ürün mockup',                                             speed: 1,    y: 0.815, size: 0.30,  opacity: 1,   tilt: 1, lag: 0,    vis: true },
+      chars:    { type: 'chars',    label: 'Karakterler',                                                          y: 0.445, size: 0.51,  opacity: 1,   tilt: 0.85,       vis: true },
       front:    { type: 'strip',    label: 'Çakıl + çimen (en ön)', src: BASE + '/world/front.webp',  speed: 2,    y: 0.90,  size: 0.16,  opacity: 1,   tilt: 1, lag: 0.18, vis: true }
     }
   };
@@ -284,13 +287,13 @@
 
     resize() {
       const W = this.W = this.clientWidth || innerWidth, H = this.H = this.clientHeight || innerHeight;
-      const Ls = CFG.layers, piv = Ls.chars.y * H;
+      const Ls = CFG.layers, piv = Ls.chars.y * H, cx = (W > 820 ? CFG.charX : 0.5) * W;
       this.stage.dataset.theme = CFG.theme;
 
       CFG.order.forEach((id, i) => {
         const l = Ls[id], w = this.lw[id].style;
         w.zIndex = i + 1; w.display = l.vis ? 'block' : 'none'; w.opacity = l.opacity;
-        w.transformOrigin = `50% ${piv}px`; w.transform = `rotate(${-CFG.slopeDeg * l.tilt}deg)`;
+        w.transformOrigin = `${cx}px ${piv}px`; w.transform = `rotate(${-CFG.slopeDeg * l.tilt}deg)`;
       });
 
       for (const id of STRIPS) {
@@ -316,9 +319,14 @@
       });
 
       const ch = Ls.chars.size * H;
-      Object.assign(this.cv.style, { height: ch + 'px', top: (Ls.chars.y * H - CFG.videoFeet * ch) + 'px' });
+      Object.assign(this.cv.style, { left: cx + 'px', height: ch + 'px', top: (Ls.chars.y * H - CFG.videoFeet * ch) + 'px' });
       const sw = 0.5 * ch, sh = 0.045 * ch;
-      Object.assign(this.shadow.style, { width: sw + 'px', height: sh + 'px', top: (Ls.chars.y * H - sh * 0.5) + 'px' });
+      Object.assign(this.shadow.style, { left: cx + 'px', width: sw + 'px', height: sh + 'px', top: (Ls.chars.y * H - sh * 0.5) + 'px' });
+
+      this.cards.forEach((c) => {
+        if (W > 820) { c.style.left = CFG.cardX * 100 + '%'; c.style.top = CFG.cardY * 100 + '%'; }
+        else { c.style.left = ''; c.style.top = ''; }
+      });
 
       this.dirty = true;
       if (this.updGuides) this.updGuides();
@@ -421,11 +429,11 @@
       root.className = 'tune';
       this.stage.appendChild(root);
       this.tuneRoot = root;
-      const gf = document.createElement('div'), gh = document.createElement('div');
-      gf.className = 'g gh'; gh.className = 'g gv';
-      gf.style.background = '#ff4d4d'; gh.style.background = '#e0a800';
-      this.stage.append(gf, gh);
-      this.updGuides = () => { gf.style.top = CFG.layers.chars.y * this.H + 'px'; gh.style.left = CFG.heroX * this.W + 'px'; };
+      const gf = document.createElement('div'), gh = document.createElement('div'), gc = document.createElement('div');
+      gf.className = 'g gh'; gh.className = 'g gv'; gc.className = 'g gv';
+      gf.style.background = '#ff4d4d'; gh.style.background = '#e0a800'; gc.style.background = '#2aa86b';
+      this.stage.append(gf, gh, gc);
+      this.updGuides = () => { gf.style.top = CFG.layers.chars.y * this.H + 'px'; gh.style.left = CFG.heroX * this.W + 'px'; gc.style.left = (this.W > 820 ? CFG.charX : 0.5) * this.W + 'px'; };
 
       root.addEventListener('input', (e) => {
         const t = e.target, d = t.dataset;
@@ -454,7 +462,7 @@
         else if (a === 'back' && i > 0) { [o[i], o[i - 1]] = [o[i - 1], o[i]]; this.resize(); this.renderTune(); }
         else if (a === 'reset') { Object.assign(CFG, JSON.parse(DEF)); buildPos(); this.resize(); this.renderTune(); }
         else if (a === 'copy') {
-          const out = { theme: CFG.theme, slopeDeg: CFG.slopeDeg, baseSpeed: CFG.baseSpeed, heroX: CFG.heroX, boost: CFG.boost, attack: CFG.attack, release: CFG.release, backlog: CFG.backlog, maxRate: CFG.maxRate, order: CFG.order, layers: {} };
+          const out = { theme: CFG.theme, slopeDeg: CFG.slopeDeg, charX: CFG.charX, cardX: CFG.cardX, cardY: CFG.cardY, baseSpeed: CFG.baseSpeed, heroX: CFG.heroX, boost: CFG.boost, attack: CFG.attack, release: CFG.release, backlog: CFG.backlog, maxRate: CFG.maxRate, order: CFG.order, layers: {} };
           CFG.order.forEach((k) => { const l = CFG.layers[k]; out.layers[k] = { speed: l.speed, y: l.y, size: l.size, opacity: l.opacity, tilt: l.tilt, lag: l.lag, vis: l.vis }; });
           const txt = JSON.stringify(out);
           (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).catch(() => prompt('Kopyala:', txt));
@@ -466,7 +474,7 @@
 
     renderTune() {
       const sl = (attrs, name, a, b, st, v) => `<label>${name}<input type="range" ${attrs} min="${a}" max="${b}" step="${st}" value="${v}"><output>${(+v).toFixed(2)}</output></label>`;
-      const GF = [['slopeDeg', 'eğim °', 0, 12, 0.1], ['baseSpeed', 'dünya hızı', 150, 900, 10], ['heroX', 'ürün durağı', 0.55, 0.9, 0.01], ['boost', 'scroll gücü', 0.5, 3, 0.05], ['attack', 'kalkış sn', 0.05, 1, 0.05], ['release', 'duruş sn', 0.2, 2, 0.05], ['backlog', 'maks süre sn', 1, 10, 0.5], ['maxRate', 'maks tempo', 1, 2, 0.05]];
+      const GF = [['slopeDeg', 'eğim °', 0, 20, 0.1], ['charX', 'karakter x', 0.15, 0.6, 0.01], ['cardX', 'kart x', 0, 0.7, 0.01], ['cardY', 'kart y', 0.2, 0.85, 0.01], ['baseSpeed', 'dünya hızı', 150, 900, 10], ['heroX', 'ürün durağı', 0.55, 0.9, 0.01], ['boost', 'scroll gücü', 0.5, 3, 0.05], ['attack', 'kalkış sn', 0.05, 1, 0.05], ['release', 'duruş sn', 0.2, 2, 0.05], ['backlog', 'maks süre sn', 1, 10, 0.5], ['maxRate', 'maks tempo', 1, 2, 0.05]];
       const S = { speed: ['speed', 'hız ×', 0, 4, 0.05], y: ['y', 'dikey konum', 0, 1.2, 0.005], size: ['size', 'boyut', 0.05, 1.5, 0.005], opacity: ['opacity', 'opaklık', 0, 1, 0.05], tilt: ['tilt', 'eğim ×', 0, 1.2, 0.05], lag: ['lag', 'gecikme sn', 0, 0.6, 0.01] };
       const F = {
         strip: ['speed', 'y', 'size', 'opacity', 'tilt', 'lag'],
