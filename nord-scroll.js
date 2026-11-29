@@ -10,7 +10,7 @@
       const sc = document.currentScript || [...document.scripts].reverse().find(x => /nord-scroll\.js/.test(x.src));
       if (sc && sc.src) return sc.src.replace(/\/nord-scroll\.js.*$/, '');
     } catch (e) {}
-    return 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@2.3';
+    return 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@2.4';
   })();
 
   // ───────── AYARLAR (?tune=1 paneli bu değerleri canlı değiştirir, KOPYALA ile alırsın) ─────────
@@ -31,7 +31,9 @@
     release: 0.45,           // duruş yumuşaklığı (sn)
     backlog: 6,              // scroll bıraktıktan sonra yürüyüşün sürebileceği en fazla süre (sn)
     maxRate: 1.3,            // sert scroll'da en yüksek tempo
-    key: [0.12, 0.40],       // chromakey eşikleri
+    cropRight: 0.02,         // videonun sağ kenarından kırpılan pay (0.02 = %2)
+    keyLo: 0.08, keyHi: 0.26, spill: 1,                    // chromakey: alt eşik, üst eşik, yeşil sızıntı temizliği (0-1)
+    lateFrom: 24, lateLo: 0.12, lateHi: 0.30, lateSpill: 1, // son klip (24. sn sonrası) için ayrı eşikler
     order: ['far', 'titles', 'ground', 'fog', 'chars', 'products', 'front'],   // arkadan öne
     layers: {
       far:      { type: 'strip',    label: 'Dağ / orman (en arka)', src: BASE + '/world/far.webp',    speed: 0.05, y: 0.08,  size: 0.275, opacity: 0.7, tilt: 1, lag: 0,    vis: true },
@@ -239,9 +241,18 @@
       const prog = gl.createProgram();
       gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,1.-(p.y*.5+.5));gl_Position=vec4(p,0.,1.);}'));
       gl.attachShader(prog, sh(gl.FRAGMENT_SHADER,
-        'precision mediump float;varying vec2 v;uniform sampler2D t;uniform vec2 k;' +
-        'void main(){vec4 c=texture2D(t,v);float m=max(c.r,c.b);float g=c.g-m;' +
-        'float a=1.-smoothstep(k.x,k.y,g);c.g=min(c.g,m);gl_FragColor=vec4(c.rgb*a,a);}'));
+        'precision mediump float;varying vec2 v;uniform sampler2D t;uniform vec4 k;uniform float dbg;' +
+        'vec2 cc(vec3 c){return vec2(-0.169*c.r-0.331*c.g+0.5*c.b,0.5*c.r-0.419*c.g-0.081*c.b);}' +
+        'void main(){' +
+        'if(v.x>1.-k.w){gl_FragColor=dbg>.5?vec4(1.,0.,1.,1.):vec4(0.);return;}' +
+        'vec4 c=texture2D(t,v);' +
+        'vec3 kc=(texture2D(t,vec2(.02,.04)).rgb+texture2D(t,vec2(.02,.96)).rgb+texture2D(t,vec2(.5,.03)).rgb+texture2D(t,vec2(.95,.04)).rgb+texture2D(t,vec2(.95,.96)).rgb)*.2;' +
+        'float d=length(cc(c.rgb)-cc(kc));' +
+        'float a=smoothstep(k.x,k.y,d);' +
+        'a=a<.05?0.:a;' +
+        'float m=max(c.r,c.b);' +
+        'c.g=mix(c.g,min(c.g,m),k.z);' +
+        'gl_FragColor=dbg>.5?vec4(mix(vec3(1.,0.,1.),c.rgb,a),1.):vec4(c.rgb*a,a);}'));
       gl.linkProgram(prog); gl.useProgram(prog);
       const buf = gl.createBuffer();
       gl.bindBuffer(gl.ARRAY_BUFFER, buf);
@@ -255,7 +266,7 @@
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.uniform1i(gl.getUniformLocation(prog, 't'), 0);
-      gl.uniform2f(gl.getUniformLocation(prog, 'k'), CFG.key[0], CFG.key[1]);
+      this.uK = gl.getUniformLocation(prog, 'k'); this.uD = gl.getUniformLocation(prog, 'dbg');
       this.gl = gl;
     }
 
@@ -263,6 +274,9 @@
       const gl = this.gl, v = this.vid;
       if (!gl || v.readyState < 2 || !v.videoWidth) return;
       try {
+        const w = clamp((v.currentTime - (CFG.lateFrom - 0.5)) / 1, 0, 1), mx = (a, b) => a + (b - a) * w;
+        gl.uniform4f(this.uK, mx(CFG.keyLo, CFG.lateLo), mx(CFG.keyHi, CFG.lateHi), mx(CFG.spill, CFG.lateSpill), CFG.cropRight);
+        gl.uniform1f(this.uD, this.dbg ? 1 : 0);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, v);
         gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
         gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
@@ -449,7 +463,7 @@
         if (d.time != null) {
           this.manualT = +t.value; this.vid.currentTime = this.manualT; this.tv = this.manualT; this.snap = true;
         } else if (d.g) {
-          CFG[d.g] = +t.value;
+          CFG[d.g] = +t.value; this.lastDrawn = -1;
           if (d.g === 'baseSpeed') buildPos();
           this.resize();
         } else if (d.l) {
@@ -466,12 +480,13 @@
         if (a === 'min') root.classList.toggle('min');
         else if (a === 'jump') { this.manualT = +b.dataset.v; this.vid.currentTime = this.manualT; this.tv = this.manualT; this.snap = true; this.renderTune(); }
         else if (a === 'live') { this.manualT = null; this.V = this.vid.currentTime; this.completed = false; this.lastP = this.progress().p; this.renderTune(); }
+        else if (a === 'dbg') { this.dbg = !this.dbg; this.lastDrawn = -1; this.renderTune(); }
         else if (a === 'theme') { CFG.theme = CFG.theme === 'light' ? 'dark' : 'light'; this.resize(); this.renderTune(); }
         else if (a === 'front' && i < o.length - 1) { [o[i], o[i + 1]] = [o[i + 1], o[i]]; this.resize(); this.renderTune(); }
         else if (a === 'back' && i > 0) { [o[i], o[i - 1]] = [o[i - 1], o[i]]; this.resize(); this.renderTune(); }
         else if (a === 'reset') { Object.assign(CFG, JSON.parse(DEF)); buildPos(); this.resize(); this.renderTune(); }
         else if (a === 'copy') {
-          const out = { theme: CFG.theme, slopeDeg: CFG.slopeDeg, charX: CFG.charX, cardX: CFG.cardX, cardY: CFG.cardY, baseSpeed: CFG.baseSpeed, heroX: CFG.heroX, boost: CFG.boost, attack: CFG.attack, release: CFG.release, backlog: CFG.backlog, maxRate: CFG.maxRate, order: CFG.order, layers: {} };
+          const out = { cropRight: CFG.cropRight, keyLo: CFG.keyLo, keyHi: CFG.keyHi, spill: CFG.spill, lateFrom: CFG.lateFrom, lateLo: CFG.lateLo, lateHi: CFG.lateHi, lateSpill: CFG.lateSpill, theme: CFG.theme, slopeDeg: CFG.slopeDeg, charX: CFG.charX, cardX: CFG.cardX, cardY: CFG.cardY, baseSpeed: CFG.baseSpeed, heroX: CFG.heroX, boost: CFG.boost, attack: CFG.attack, release: CFG.release, backlog: CFG.backlog, maxRate: CFG.maxRate, order: CFG.order, layers: {} };
           CFG.order.forEach((k) => { const l = CFG.layers[k]; out.layers[k] = { speed: l.speed, y: l.y, size: l.size, opacity: l.opacity, tilt: l.tilt, lag: l.lag, vis: l.vis }; });
           const txt = JSON.stringify(out);
           (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).catch(() => prompt('Kopyala:', txt));
@@ -484,6 +499,7 @@
     renderTune() {
       const sl = (attrs, name, a, b, st, v) => `<label>${name}<input type="range" ${attrs} min="${a}" max="${b}" step="${st}" value="${v}"><output>${(+v).toFixed(2)}</output></label>`;
       const GF = [['slopeDeg', 'eğim °', 0, 20, 0.1], ['charX', 'karakter x', 0.15, 0.6, 0.01], ['cardX', 'kart x', 0, 0.7, 0.01], ['cardY', 'kart y', 0.2, 0.85, 0.01], ['baseSpeed', 'dünya hızı', 150, 900, 10], ['heroX', 'ürün durağı', 0.55, 0.9, 0.01], ['boost', 'scroll gücü', 0.5, 3, 0.05], ['attack', 'kalkış sn', 0.05, 1, 0.05], ['release', 'duruş sn', 0.2, 2, 0.05], ['backlog', 'maks süre sn', 1, 10, 0.5], ['maxRate', 'maks tempo', 1, 2, 0.05]];
+      const GK = [['cropRight', 'sağ kırpma', 0, 0.1, 0.005], ['keyLo', 'eşik alt', 0.02, 0.4, 0.005], ['keyHi', 'eşik üst', 0.05, 0.6, 0.005], ['spill', 'yeşil sızıntı', 0, 1, 0.05], ['lateFrom', 'son klip sn', 16, 32, 0.5], ['lateLo', 'son: eşik alt', 0.02, 0.4, 0.005], ['lateHi', 'son: eşik üst', 0.05, 0.6, 0.005], ['lateSpill', 'son: sızıntı', 0, 1, 0.05]];
       const S = { speed: ['speed', 'hız ×', 0, 4, 0.05], y: ['y', 'dikey konum', 0, 1.2, 0.005], size: ['size', 'boyut', 0.05, 1.5, 0.005], opacity: ['opacity', 'opaklık', 0, 1, 0.05], tilt: ['tilt', 'eğim ×', 0, 1.2, 0.05], lag: ['lag', 'gecikme sn', 0, 0.6, 0.01] };
       const F = {
         strip: ['speed', 'y', 'size', 'opacity', 'tilt', 'lag'],
@@ -507,6 +523,9 @@
           <h4>GENEL</h4>
           ${GF.map(([k, n, a, b, st]) => sl(`data-g="${k}"`, n, a, b, st, CFG[k])).join('')}
           <div class="row"><button data-act="theme">TEMA: ${CFG.theme === 'light' ? 'AÇIK' : 'KOYU'}</button></div>
+          <h4>CHROMAKEY (karakter arka planı)</h4>
+          ${GK.map(([k, n, a, b, st]) => sl(`data-g="${k}"`, n, a, b, st, CFG[k])).join('')}
+          <div class="row"><button data-act="dbg">KEY KONTROL: ${this.dbg ? 'AÇIK' : 'KAPALI'}</button></div>
           <h4>KATMANLAR (üstteki = en önde)</h4>
           ${layers}
           <div class="row"><button data-act="copy">DEĞERLERİ KOPYALA</button><button data-act="reset">SIFIRLA</button></div>
