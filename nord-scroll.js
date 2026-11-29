@@ -10,7 +10,7 @@
       const sc = document.currentScript || [...document.scripts].reverse().find(x => /nord-scroll\.js/.test(x.src));
       if (sc && sc.src) return sc.src.replace(/\/nord-scroll\.js.*$/, '');
     } catch (e) {}
-    return 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@1.8';
+    return 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@2.3';
   })();
 
   // ───────── AYARLAR (?tune=1 paneli bu değerleri canlı değiştirir, KOPYALA ile alırsın) ─────────
@@ -20,27 +20,27 @@
     videoFeet: 0.94,         // videoda ayakların kadrajın üstünden konumu (alttan %6)
     slopeDeg: 16.3,          // yokuş eğimi (derece)
     charX: 0.19,             // karakterlerin yatay konumu (ekran genişliği oranı, 0.5 = tam orta)
-    cardX: 0.33,             // ürün kartının sol kenarı (ekran genişliği oranı)
-    cardY: 0.33,             // ürün kartının dikey ortası (ekran yüksekliği oranı)
+    cardX: 0.30,             // ürün kartının sol kenarı (ekran genişliği oranı)
+    cardY: 0.20,             // ürün kartının dikey ortası (ekran yüksekliği oranı)
     baseSpeed: 440,          // dünya hızı px/sn (1080p) → ayaklar kayıyorsa ayarla
     speedKeys: [[0, 1], [8, 1], [10, 1.7], [16, 1.7], [18, 0.55], [24, 0.55], [27, 1], [32, 1]], // [sn, hız çarpanı] klip 1-4
-    heroX: 0.9,              // ürünün durağı (ekran genişliği oranı)
+    heroX: 0.72,             // ürünün durağı (ekran genişliği oranı)
     holdEnd: 0.9,            // scroll'un son %10'u: video biter, sahne blura girer
-    boost: 1,                // scroll başına yürüyüş gücü (section kısaldıkça etkisi artar)
+    boost: 1.3,               // scroll başına yürüyüş gücü (section kısaldıkça etkisi artar)
     attack: 0.25,            // kalkış yumuşaklığı (sn)
-    release: 0.3,            // duruş yumuşaklığı (sn)
-    backlog: 8.5,            // scroll bıraktıktan sonra yürüyüşün sürebileceği en fazla süre (sn)
-    maxRate: 1.5,            // sert scroll'da en yüksek tempo
+    release: 0.45,           // duruş yumuşaklığı (sn)
+    backlog: 6,              // scroll bıraktıktan sonra yürüyüşün sürebileceği en fazla süre (sn)
+    maxRate: 1.3,            // sert scroll'da en yüksek tempo
     key: [0.12, 0.40],       // chromakey eşikleri
     order: ['far', 'titles', 'ground', 'fog', 'chars', 'products', 'front'],   // arkadan öne
     layers: {
-      far:      { type: 'strip',    label: 'Dağ / orman (en arka)', src: BASE + '/world/far.webp',    speed: 0.05, y: 0.08,  size: 0.275, opacity: 0.7, tilt: 1,    lag: 0,    vis: true },
-      titles:   { type: 'titles',   label: 'Dev ürün başlığı',                                        speed: 0.35, y: 0.215, size: 1,     opacity: 1,   tilt: 0,               vis: true },
-      fog:      { type: 'strip',    label: 'Sis',                   src: BASE + '/world/fog.webp',    speed: 1,    y: 0.215, size: 0.195, opacity: 1,   tilt: 1,    lag: 0,    vis: true },
-      ground:   { type: 'strip',    label: 'Çimen zemin',           src: BASE + '/world/ground.webp', speed: 0.4,  y: 0.305, size: 0.18,  opacity: 1,   tilt: 1,    lag: 0,    vis: true, fill: '#93a08f' },
-      products: { type: 'products', label: 'Ürün mockup',                                             speed: 0.55, y: 0.515, size: 0.39,  opacity: 1,   tilt: 1,    lag: 0.02, vis: true },
-      chars:    { type: 'chars',    label: 'Karakterler',                                                          y: 0.445, size: 0.46,  opacity: 1,   tilt: 0.85,            vis: true },
-      front:    { type: 'strip',    label: 'Çakıl + çimen (en ön)', src: BASE + '/world/front.webp',  speed: 0.65, y: 0.3,   size: 0.26,  opacity: 1,   tilt: 1,    lag: 0.01, vis: true }
+      far:      { type: 'strip',    label: 'Dağ / orman (en arka)', src: BASE + '/world/far.webp',    speed: 0.05, y: 0.08,  size: 0.275, opacity: 0.7, tilt: 1, lag: 0,    vis: true },
+      titles:   { type: 'titles',   label: 'Dev ürün başlığı',                                        speed: 0.35, y: 0.105, size: 1,     opacity: 1,   tilt: 0,          vis: true },
+      fog:      { type: 'strip',    label: 'Sis',                   src: BASE + '/world/fog.webp',    speed: 1,    y: 0.215, size: 0.195, opacity: 1,   tilt: 1, lag: 0,    vis: true },
+      ground:   { type: 'strip',    label: 'Çimen zemin',           src: BASE + '/world/ground.webp', speed: 0.4,  y: 0.29,  size: 0.205, opacity: 1,   tilt: 1, lag: 0,    vis: true },
+      products: { type: 'products', label: 'Ürün mockup',                                             speed: 0.55, y: 0.515, size: 0.39,  opacity: 1,   tilt: 1, lag: 0.02, vis: true },
+      chars:    { type: 'chars',    label: 'Karakterler',                                                          y: 0.445, size: 0.46,  opacity: 1,   tilt: 0.85,       vis: true },
+      front:    { type: 'strip',    label: 'Çakıl + çimen (en ön)', src: BASE + '/world/front.webp',  speed: 0.65, y: 0.30,  size: 0.26,  opacity: 1,   tilt: 1, lag: 0.01, vis: true }
     }
   };
   const DEF = JSON.stringify(CFG);
@@ -86,9 +86,9 @@
   .lw{position:absolute;inset:0;pointer-events:none}
   .strip{position:absolute;left:0;will-change:transform}
   .title{position:absolute;left:50%;white-space:nowrap;font-weight:800;letter-spacing:-.02em;line-height:.9;color:transparent;-webkit-text-stroke:1.5px var(--stroke);opacity:0;will-change:transform,opacity}
-  .prod{position:absolute;left:50%;width:auto;will-change:transform}
+  .prod{position:absolute;left:50%;width:auto;will-change:transform;pointer-events:auto;cursor:pointer}
   .shadow{position:absolute;left:50%;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(0,0,0,.4),rgba(0,0,0,0))}
-  .cv{position:absolute;left:50%;transform:translateX(-50%);clip-path:inset(0 2% 0 0)}
+  .cv{position:absolute;left:50%;transform:translateX(-50%)}
   .veil{position:absolute;inset:0;pointer-events:none;background:var(--veil)}
   .spot{position:absolute;right:9%;top:50%;height:64%;transform:translateY(-50%) scale(.9);opacity:0;transition:opacity .6s,transform .8s;pointer-events:none}
   .spot img{height:100%;width:auto;display:block}
@@ -164,7 +164,6 @@
           ${strip('front')}
         </div>
         <div class="veil"></div>
-        <div class="spot"><img alt=""></div>
         <div class="cards">${P.map((p, i) => `
           <div class="card"><div class="idx">0${i + 1} / 0${P.length}</div><div class="cn">${p.name}</div><div class="cs">${p.sub}</div>
           <div class="btns"><button class="b1" data-a="buy" data-i="${i}">SEPETE EKLE</button><button class="b2" data-a="view" data-i="${i}">ÜRÜNÜ İNCELE</button></div></div>`).join('')}
@@ -174,7 +173,7 @@
 
       const q = (s) => r.querySelector(s), qa = (s) => [...r.querySelectorAll(s)];
       this.stage = q('.stage'); this.scene = q('.scene'); this.cv = q('.cv'); this.shadow = q('.shadow');
-      this.loader = q('.loader'); this.spotImg = q('.spot img');
+      this.loader = q('.loader');
       this.titles = qa('.title'); this.prods = qa('.prod'); this.cards = qa('.card');
       this.lw = {}; this.strip = {}; this.imgs = {}; this.tile = {}; this.cur = {};
       CFG.order.forEach((id) => { this.lw[id] = q(`.lw[data-l="${id}"]`); });
@@ -182,6 +181,7 @@
       MOVERS.forEach((id) => { this.cur[id] = 0; });
 
       r.addEventListener('click', (e) => {
+        if (e.target.classList && e.target.classList.contains('prod')) { location.href = PRODUCTS[this.prods.indexOf(e.target)].href; return; }
         const b = e.target.closest && e.target.closest('.card button');
         if (!b) return;
         const p = PRODUCTS[+b.dataset.i];
@@ -415,7 +415,6 @@
         if (waiting) on = false;
         c.classList.toggle('on', on);
       });
-      if (this.nearest !== bi) { this.nearest = bi; this.spotImg.src = PRODUCTS[bi].img; }
 
       // ── blur: odak modu, final çıkışı (son üründen sonra), bekleme (geri dönüşte) ve giriş
       let tb = 0;
