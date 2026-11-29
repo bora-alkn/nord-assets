@@ -79,7 +79,7 @@
   };
 
   const CSS = `
-  :host{display:block;position:relative;width:100%;height:100%;overflow:hidden;background:#eef1f3}
+  :host{display:block;position:relative;z-index:0;width:100%;height:100%;overflow:hidden;background:#eef1f3}
   *{box-sizing:border-box}
   .stage{--bg:#eef1f3;--fg:#10161b;--acc:#58707f;--sub:#33414b;--stroke:rgba(16,22,27,.26);--b1:#10161b;--b1t:#fff;--veil:none;
     position:absolute;inset:0;overflow:hidden;background:var(--bg);color:var(--fg);font-family:'Helvetica Neue',Helvetica,Arial,sans-serif}
