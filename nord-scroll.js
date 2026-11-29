@@ -1,10 +1,17 @@
 /* NORD VANGARD hero | Wix Studio Custom Element | tag name: nord-scroll */
-/* UYARI: jsDelivr 20 MB üstü dosya sunmaz; kod/dosya güncellemesinde Release numarasını artırıp BASE'deki @1.5'i değiştir. */
+/* UYARI: jsDelivr 20 MB üstü dosya sunmaz; her güncellemede yeni Release aç ve Wix'teki URL'de sürümü değiştir. */
 (() => {
   'use strict';
   if (customElements.get('nord-scroll')) return;
 
-  const BASE = 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@1.5';
+  // Görseller ve video, bu dosyanın yüklendiği sürümle (örn. @1.8) aynı adresten okunur; elle sürüm yazmana gerek kalmaz.
+  const BASE = (() => {
+    try {
+      const sc = document.currentScript || [...document.scripts].reverse().find(x => /nord-scroll\.js/.test(x.src));
+      if (sc && sc.src) return sc.src.replace(/\/nord-scroll\.js.*$/, '');
+    } catch (e) {}
+    return 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@1.8';
+  })();
 
   // ───────── AYARLAR (?tune=1 paneli bu değerleri canlı değiştirir, KOPYALA ile alırsın) ─────────
   const CFG = {
@@ -19,9 +26,9 @@
     speedKeys: [[0, 1], [8, 1], [10, 1.7], [16, 1.7], [18, 0.55], [24, 0.55], [27, 1], [32, 1]], // [sn, hız çarpanı] klip 1-4
     heroX: 0.74,             // ürünün durağı (ekran genişliği oranı)
     holdEnd: 0.9,            // scroll'un son %10'u: video biter, sahne blura girer
-    boost: 1,                // scroll başına yürüyüş gücü (section kısaldıkça etkisi artar)
+    boost: 0.85,              // scroll başına yürüyüş gücü (section kısaldıkça etkisi artar)
     attack: 0.25,            // kalkış yumuşaklığı (sn)
-    release: 0.5,            // duruş yumuşaklığı (sn)
+    release: 0.2,            // duruş yumuşaklığı (sn)
     backlog: 6,              // scroll bıraktıktan sonra yürüyüşün sürebileceği en fazla süre (sn)
     maxRate: 1.2,            // sert scroll'da en yüksek tempo
     key: [0.12, 0.40],       // chromakey eşikleri
@@ -33,7 +40,7 @@
       ground:   { type: 'strip',    label: 'Çimen zemin',           src: BASE + '/world/ground.webp', speed: 0.75, y: 0.14,  size: 0.245, opacity: 1,   tilt: 1, lag: 0,    vis: true, fill: '#93a08f' },
       products: { type: 'products', label: 'Ürün mockup',                                             speed: 1,    y: 0.92,  size: 0.30,   opacity: 1,   tilt: 1, lag: 0,    vis: true },
       chars:    { type: 'chars',    label: 'Karakterler',                                                          y: 0.445, size: 0.51,  opacity: 1,   tilt: 0.85,       vis: true },
-      front:    { type: 'strip',    label: 'Çakıl + çimen (en ön)', src: BASE + '/world/front.webp',  speed: 2,    y: 0.705, size: 0.16,  opacity: 1,   tilt: 1, lag: 0.18, vis: true }
+      front:    { type: 'strip',    label: 'Çakıl + çimen (en ön)', src: BASE + '/world/front.webp',  speed: 2,    y: 0.705, size: 0.16,  opacity: 1,   tilt: 1, lag: 0.01, vis: true }
     }
   };
   const DEF = JSON.stringify(CFG);
