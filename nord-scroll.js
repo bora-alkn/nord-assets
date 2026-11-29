@@ -18,29 +18,29 @@
     video: { desktop: BASE + '/video/walk_1080.mp4', mobile: BASE + '/video/walk_720.mp4', duration: 32 },
     theme: 'light',          // 'light' | 'dark'
     videoFeet: 0.94,         // videoda ayakların kadrajın üstünden konumu (alttan %6)
-    slopeDeg: 12,            // yokuş eğimi (derece)
-    charX: 0.15,             // karakterlerin yatay konumu (ekran genişliği oranı, 0.5 = tam orta)
-    cardX: 0.16,             // ürün kartının sol kenarı (ekran genişliği oranı)
-    cardY: 0.5,              // ürün kartının dikey ortası (ekran yüksekliği oranı)
-    baseSpeed: 360,          // dünya hızı px/sn (1080p) → ayaklar kayıyorsa ayarla
+    slopeDeg: 16.3,          // yokuş eğimi (derece)
+    charX: 0.19,             // karakterlerin yatay konumu (ekran genişliği oranı, 0.5 = tam orta)
+    cardX: 0.33,             // ürün kartının sol kenarı (ekran genişliği oranı)
+    cardY: 0.33,             // ürün kartının dikey ortası (ekran yüksekliği oranı)
+    baseSpeed: 440,          // dünya hızı px/sn (1080p) → ayaklar kayıyorsa ayarla
     speedKeys: [[0, 1], [8, 1], [10, 1.7], [16, 1.7], [18, 0.55], [24, 0.55], [27, 1], [32, 1]], // [sn, hız çarpanı] klip 1-4
-    heroX: 0.7,              // ürünün durağı (ekran genişliği oranı)
+    heroX: 0.9,              // ürünün durağı (ekran genişliği oranı)
     holdEnd: 0.9,            // scroll'un son %10'u: video biter, sahne blura girer
-    boost: 2.4,              // scroll başına yürüyüş gücü (section kısaldıkça etkisi artar)
+    boost: 1,                // scroll başına yürüyüş gücü (section kısaldıkça etkisi artar)
     attack: 0.25,            // kalkış yumuşaklığı (sn)
-    release: 0.25,           // duruş yumuşaklığı (sn)
-    backlog: 6,              // scroll bıraktıktan sonra yürüyüşün sürebileceği en fazla süre (sn)
-    maxRate: 1,              // sert scroll'da en yüksek tempo
+    release: 0.3,            // duruş yumuşaklığı (sn)
+    backlog: 8.5,            // scroll bıraktıktan sonra yürüyüşün sürebileceği en fazla süre (sn)
+    maxRate: 1.5,            // sert scroll'da en yüksek tempo
     key: [0.12, 0.40],       // chromakey eşikleri
-    order: ['far', 'titles', 'ground', 'fog', 'products', 'chars', 'front'],   // arkadan öne
+    order: ['far', 'titles', 'ground', 'fog', 'chars', 'products', 'front'],   // arkadan öne
     layers: {
-      far:      { type: 'strip',    label: 'Dağ / orman (en arka)', src: BASE + '/world/far.webp',    speed: 0.05, y: 0,     size: 0.275, opacity: 0.7, tilt: 1,    lag: 0,    vis: true },
-      titles:   { type: 'titles',   label: 'Dev ürün başlığı',                                        speed: 0.35, y: 0.22,  size: 1,     opacity: 1,   tilt: 0,               vis: true },
-      fog:      { type: 'strip',    label: 'Sis',                   src: BASE + '/world/fog.webp',    speed: 0.25, y: 0,     size: 0.39,  opacity: 0.9, tilt: 1,    lag: 0,    vis: true },
-      ground:   { type: 'strip',    label: 'Çimen zemin',           src: BASE + '/world/ground.webp', speed: 0.75, y: 0.01,  size: 0.28,  opacity: 0,   tilt: 1,    lag: 0,    vis: true, fill: '#93a08f' },
-      products: { type: 'products', label: 'Ürün mockup',                                             speed: 0.4,  y: 0.435, size: 0.345, opacity: 1,   tilt: 0.85, lag: 0,    vis: true },
-      chars:    { type: 'chars',    label: 'Karakterler',                                                          y: 0.445, size: 0.525, opacity: 1,   tilt: 0.85,            vis: true },
-      front:    { type: 'strip',    label: 'Çakıl + çimen (en ön)', src: BASE + '/world/front.webp',  speed: 0.85, y: 0.3,   size: 0.26,  opacity: 1,   tilt: 1,    lag: 0.01, vis: true }
+      far:      { type: 'strip',    label: 'Dağ / orman (en arka)', src: BASE + '/world/far.webp',    speed: 0.05, y: 0.08,  size: 0.275, opacity: 0.7, tilt: 1,    lag: 0,    vis: true },
+      titles:   { type: 'titles',   label: 'Dev ürün başlığı',                                        speed: 0.35, y: 0.215, size: 1,     opacity: 1,   tilt: 0,               vis: true },
+      fog:      { type: 'strip',    label: 'Sis',                   src: BASE + '/world/fog.webp',    speed: 1,    y: 0.215, size: 0.195, opacity: 1,   tilt: 1,    lag: 0,    vis: true },
+      ground:   { type: 'strip',    label: 'Çimen zemin',           src: BASE + '/world/ground.webp', speed: 0.4,  y: 0.305, size: 0.18,  opacity: 1,   tilt: 1,    lag: 0,    vis: true, fill: '#93a08f' },
+      products: { type: 'products', label: 'Ürün mockup',                                             speed: 0.55, y: 0.515, size: 0.39,  opacity: 1,   tilt: 1,    lag: 0.02, vis: true },
+      chars:    { type: 'chars',    label: 'Karakterler',                                                          y: 0.445, size: 0.46,  opacity: 1,   tilt: 0.85,            vis: true },
+      front:    { type: 'strip',    label: 'Çakıl + çimen (en ön)', src: BASE + '/world/front.webp',  speed: 0.65, y: 0.3,   size: 0.26,  opacity: 1,   tilt: 1,    lag: 0.01, vis: true }
     }
   };
   const DEF = JSON.stringify(CFG);
