@@ -20,27 +20,27 @@
     videoFeet: 0.94,         // videoda ayakların kadrajın üstünden konumu (alttan %6)
     slopeDeg: 12,            // yokuş eğimi (derece)
     charX: 0.15,             // karakterlerin yatay konumu (ekran genişliği oranı, 0.5 = tam orta)
-    cardX: 0.14,             // ürün kartının sol kenarı (ekran genişliği oranı)
+    cardX: 0.16,             // ürün kartının sol kenarı (ekran genişliği oranı)
     cardY: 0.5,              // ürün kartının dikey ortası (ekran yüksekliği oranı)
-    baseSpeed: 450,          // dünya hızı px/sn (1080p) → ayaklar kayıyorsa ayarla
+    baseSpeed: 360,          // dünya hızı px/sn (1080p) → ayaklar kayıyorsa ayarla
     speedKeys: [[0, 1], [8, 1], [10, 1.7], [16, 1.7], [18, 0.55], [24, 0.55], [27, 1], [32, 1]], // [sn, hız çarpanı] klip 1-4
-    heroX: 0.55,             // ürünün durağı (ekran genişliği oranı)
+    heroX: 0.7,              // ürünün durağı (ekran genişliği oranı)
     holdEnd: 0.9,            // scroll'un son %10'u: video biter, sahne blura girer
-    boost: 0.85,             // scroll başına yürüyüş gücü (section kısaldıkça etkisi artar)
+    boost: 2.4,              // scroll başına yürüyüş gücü (section kısaldıkça etkisi artar)
     attack: 0.25,            // kalkış yumuşaklığı (sn)
-    release: 0.2,            // duruş yumuşaklığı (sn)
+    release: 0.25,           // duruş yumuşaklığı (sn)
     backlog: 6,              // scroll bıraktıktan sonra yürüyüşün sürebileceği en fazla süre (sn)
-    maxRate: 1.2,            // sert scroll'da en yüksek tempo
+    maxRate: 1,              // sert scroll'da en yüksek tempo
     key: [0.12, 0.40],       // chromakey eşikleri
-    order: ['far', 'titles', 'chars', 'ground', 'fog', 'products', 'front'],   // arkadan öne
+    order: ['far', 'titles', 'ground', 'fog', 'products', 'chars', 'front'],   // arkadan öne
     layers: {
-      far:      { type: 'strip',    label: 'Dağ / orman (en arka)', src: BASE + '/world/far.webp',    speed: 0.05, y: 0,     size: 0.275, opacity: 0.7, tilt: 1, lag: 0,    vis: true },
-      titles:   { type: 'titles',   label: 'Dev ürün başlığı',                                        speed: 0.35, y: 0.22,  size: 1,     opacity: 1,   tilt: 0,          vis: true },
-      fog:      { type: 'strip',    label: 'Sis',                   src: BASE + '/world/fog.webp',    speed: 0.25, y: 0.105, size: 0.34,  opacity: 0.9, tilt: 1, lag: 0,    vis: true },
-      ground:   { type: 'strip',    label: 'Çimen zemin',           src: BASE + '/world/ground.webp', speed: 0.75, y: 0.14,  size: 0.245, opacity: 1,   tilt: 1, lag: 0,    vis: true, fill: '#93a08f' },
-      products: { type: 'products', label: 'Ürün mockup',                                             speed: 0.55, y: 0.435, size: 0.405, opacity: 1,   tilt: 0, lag: 0,    vis: true },
-      chars:    { type: 'chars',    label: 'Karakterler',                                                          y: 0.445, size: 0.51,  opacity: 1,   tilt: 0.85,       vis: true },
-      front:    { type: 'strip',    label: 'Çakıl + çimen (en ön)', src: BASE + '/world/front.webp',  speed: 2,    y: 0.705, size: 0.16,  opacity: 1,   tilt: 1, lag: 0.01, vis: true }
+      far:      { type: 'strip',    label: 'Dağ / orman (en arka)', src: BASE + '/world/far.webp',    speed: 0.05, y: 0,     size: 0.275, opacity: 0.7, tilt: 1,    lag: 0,    vis: true },
+      titles:   { type: 'titles',   label: 'Dev ürün başlığı',                                        speed: 0.35, y: 0.22,  size: 1,     opacity: 1,   tilt: 0,               vis: true },
+      fog:      { type: 'strip',    label: 'Sis',                   src: BASE + '/world/fog.webp',    speed: 0.25, y: 0,     size: 0.39,  opacity: 0.9, tilt: 1,    lag: 0,    vis: true },
+      ground:   { type: 'strip',    label: 'Çimen zemin',           src: BASE + '/world/ground.webp', speed: 0.75, y: 0.01,  size: 0.28,  opacity: 0,   tilt: 1,    lag: 0,    vis: true, fill: '#93a08f' },
+      products: { type: 'products', label: 'Ürün mockup',                                             speed: 0.4,  y: 0.435, size: 0.345, opacity: 1,   tilt: 0.85, lag: 0,    vis: true },
+      chars:    { type: 'chars',    label: 'Karakterler',                                                          y: 0.445, size: 0.525, opacity: 1,   tilt: 0.85,            vis: true },
+      front:    { type: 'strip',    label: 'Çakıl + çimen (en ön)', src: BASE + '/world/front.webp',  speed: 0.85, y: 0.3,   size: 0.26,  opacity: 1,   tilt: 1,    lag: 0.01, vis: true }
     }
   };
   const DEF = JSON.stringify(CFG);
