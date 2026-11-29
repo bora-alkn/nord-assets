@@ -1,10 +1,10 @@
 /* NORD VANGARD hero | Wix Studio Custom Element | tag name: nord-scroll */
-/* UYARI: jsDelivr 20 MB üstü dosya sunmaz; kod/dosya güncellemesinde Release numarasını artırıp BASE'deki @1.3'ü değiştir. */
+/* UYARI: jsDelivr 20 MB üstü dosya sunmaz; kod/dosya güncellemesinde Release numarasını artırıp BASE'deki @1.4'ü değiştir. */
 (() => {
   'use strict';
   if (customElements.get('nord-scroll')) return;
 
-  const BASE = 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@1.3';
+  const BASE = 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@1.4';
 
   // ───────── AYARLAR (?tune=1 paneli bu değerleri canlı değiştirir, KOPYALA ile alırsın) ─────────
   const CFG = {
@@ -345,8 +345,8 @@
         if (prog >= 0.995 && !this.completed) { this.completed = true; this.focusT = 0; try { vid.currentTime = D - 0.04; } catch (e) {} }
         if (this.completed && prog < 0.03) this.restart();      // sayfa başına dönünce 1. üründen yeniden başla
         else if (!this.completed) {
-          if (dpx > 1.5) { this.focusT = 0; this.V = Math.min(D, this.V + dprog / Math.max(CFG.holdEnd, 0.2) * D * CFG.boost, vid.currentTime + CFG.backlog); }
-          else if (dpx < -1.5 && prog < 0.995) this.focusT = 1;
+          if (dpx > 1.5) { this.upAcc = 0; this.focusT = 0; this.V = Math.min(D, this.V + dprog / Math.max(CFG.holdEnd, 0.2) * D * CFG.boost, vid.currentTime + CFG.backlog); }
+          else if (dpx < -1.5 && prog < 0.995) { this.upAcc = (this.upAcc || 0) - dpx; if (this.upAcc > 40) this.focusT = 1; }
           if (prog < 0.02) this.focusT = 0;
         }
       }
@@ -414,7 +414,10 @@
       let tb = 0;
       if (!manual) {
         if (this.focusT === 1) tb = 9;
-        tb = Math.max(tb, clamp((prog - CFG.holdEnd) / Math.max(0.995 - CFG.holdEnd, 0.01), 0, 1) * 14);
+        const lastT = PRODUCTS[PRODUCTS.length - 1].t;
+        const exitT = clamp((this.tv - (lastT + 1.5)) / Math.max(D - lastT - 1.5, 0.5), 0, 1);
+        const exitS = clamp((prog - 0.97) / 0.025, 0, 1);
+        tb = Math.max(tb, Math.max(exitT, exitS) * 14);
         if (waiting) tb = 14;
       }
       this.bl += (tb - this.bl) * (1 - Math.exp(-dt / 0.28));
