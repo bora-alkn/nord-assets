@@ -4,18 +4,20 @@
   'use strict';
   if (customElements.get('nord-scroll')) return;
 
-  const BASE = 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@1.0';
+  const BASE = 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@1.1';
 
   const CFG = {
     video: { desktop: BASE + '/video/walk_1080.mp4', mobile: BASE + '/video/walk_720.mp4', duration: 32 },
-    feetLine: 0.94,          // ayak çizgisi, kadrajın üstünden (alttan %6)
-    groundTop: 0.935,        // zemin şeridinin üst kenarı
+    charScale: 0.5,          // karakter boyutu (1 = tam kadraj, 0.5 = yarı boyut)
+    videoFeet: 0.94,         // videoda ayakların kadrajın üstünden konumu (alttan %6)
+    feetLine: 0.80,          // ekranda ayak çizgisi (ekran yüksekliğinin üstünden)
+    groundTop: 0.795,        // zemin şeridinin üst kenarı (feetLine'dan hafif yukarı)
     groundFill: '#0b0e10',   // zemin görselinin altını dolduran renk
     slopeDeg: 5.7,           // %10 eğim
     baseSpeed: 450,          // dünya hızı px/sn (1080p) → ayaklar kayıyorsa bunu ayarla
     speedKeys: [[0, 1], [8, 1], [10, 1.7], [16, 1.7], [18, 0.55], [24, 0.55], [27, 1], [32, 1]], // [sn, hız çarpanı] klip 1-4
     heroX: 0.74,             // ürünün "hero" durağı (ekran genişliği oranı)
-    productH: 0.34,          // ürün yüksekliği (ekran yüksekliği oranı)
+    productH: 0.30,          // ürün yüksekliği (ekran yüksekliği oranı)
     holdEnd: 0.9,            // scroll'un son %10'u video bitişi için tampon
     lead: 0.5,               // scroll bırakıldıktan sonra videonun fazladan oynayacağı sn
     maxRate: 1.5,            // sert scroll'da yetişme hızı üst sınırı (1 = tam sabit tempo, yetişme yok)
@@ -48,7 +50,8 @@
     }
     return k[k.length - 1][1];
   };
-  for (let i = 1; i <= N; i++) POS[i] = POS[i - 1] + speedAt((i - 0.5) * STEP) * CFG.baseSpeed * STEP;
+  const buildPos = () => { for (let i = 1; i <= N; i++) POS[i] = POS[i - 1] + speedAt((i - 0.5) * STEP) * CFG.baseSpeed * STEP; };
+  buildPos();
   const pos = (t) => {
     const f = clamp(t / STEP, 0, N), i = Math.floor(f);
     return POS[i] + (POS[Math.min(i + 1, N)] - POS[i]) * (f - i);
@@ -88,6 +91,12 @@
   .loader{position:absolute;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;background:#090c0f;letter-spacing:.5em;font-size:13px;color:#9fb7c6;transition:opacity .8s}
   .loader.hide{opacity:0;pointer-events:none}
   video{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+  .tune{position:absolute;right:12px;bottom:12px;z-index:20;width:250px;padding:12px;background:rgba(0,0,0,.78);font-size:11px;letter-spacing:.06em}
+  .tune label{display:grid;grid-template-columns:78px 1fr 38px;gap:6px;align-items:center;margin-bottom:6px}
+  .tune button{width:100%;margin-top:6px;padding:10px;font-size:11px;background:#eaf0f3;color:#0b0f12}
+  .g{position:absolute;z-index:15;pointer-events:none}
+  .gh{left:0;right:0;height:1px}
+  .gv{top:0;bottom:0;width:1px}
   @media (max-width:820px){
     .card{left:6%;right:6%;width:auto;top:4%;transform:translate(0,-18px)}
     .card.on{transform:none}
@@ -139,9 +148,6 @@
       this.titles = qa('.title'); this.prods = qa('.prod'); this.cards = qa('.card');
       this.layers = CFG.layers.map(l => ({ ...l, el: q(`[data-l="${l.id}"]`), tile: 1, img: null }));
 
-      this.tilt.style.transformOrigin = `50% ${CFG.feetLine * 100}%`;
-      this.tilt.style.transform = `rotate(${-CFG.slopeDeg}deg)`;
-
       r.addEventListener('click', (e) => {
         const b = e.target.closest && e.target.closest('button');
         if (!b) return;
@@ -160,6 +166,7 @@
 
       this.setupVideo(r);
       this.setupGL();
+      if (/[?&]tune/.test(location.search)) this.initTune();
 
       const loadImg = (src) => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
       const imgsReady = Promise.all(CFG.layers.map(l => loadImg(l.src))).then(arr => { arr.forEach((im, k) => { this.layers[k].img = im; }); });
@@ -173,6 +180,36 @@
         this.tv = this.V; this.lastP = p0;
         this.ready = true;
         this.loader.classList.add('hide');
+      });
+    }
+
+    // Canlı ayar paneli: sitenin adresinin sonuna ?tune=1 ekle
+    initTune() {
+      const defs = [['charScale', 0.2, 1, 0.01], ['feetLine', 0.5, 0.95, 0.005], ['groundTop', 0.5, 0.95, 0.005], ['productH', 0.1, 0.7, 0.01], ['heroX', 0.55, 0.9, 0.01], ['baseSpeed', 150, 900, 10], ['slopeDeg', 0, 12, 0.1]];
+      const box = document.createElement('div');
+      box.className = 'tune';
+      box.innerHTML = defs.map(([k, a, b, st]) => `<label>${k}<input type="range" data-k="${k}" min="${a}" max="${b}" step="${st}" value="${CFG[k]}"><output>${CFG[k]}</output></label>`).join('') + '<button data-copy>DEĞERLERİ KOPYALA</button>';
+      const gf = document.createElement('div'), gg = document.createElement('div'), gh = document.createElement('div');
+      gf.className = 'g gh'; gg.className = 'g gh'; gh.className = 'g gv';
+      gf.style.background = '#ff4d4d'; gg.style.background = '#35e0e0'; gh.style.background = '#ffd84d';
+      this.stage.append(gf, gg, gh, box);
+      const upd = () => { gf.style.top = CFG.feetLine * this.H + 'px'; gg.style.top = CFG.groundTop * this.H + 'px'; gh.style.left = CFG.heroX * this.W + 'px'; };
+      this.updGuides = upd;
+      box.addEventListener('input', (e) => {
+        const k = e.target.dataset.k;
+        if (!k) return;
+        CFG[k] = +e.target.value;
+        e.target.nextElementSibling.textContent = e.target.value;
+        if (k === 'baseSpeed') buildPos();
+        this.resize(); upd();
+      });
+      box.addEventListener('click', (e) => {
+        if (!e.target.dataset.copy) return;
+        const o = {}; defs.forEach(d => { o[d[0]] = CFG[d[0]]; });
+        const txt = JSON.stringify(o, null, 1);
+        (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).catch(() => prompt('Kopyala:', txt));
+        e.target.textContent = 'KOPYALANDI';
+        setTimeout(() => { e.target.textContent = 'DEĞERLERİ KOPYALA'; }, 1500);
       });
     }
 
@@ -246,6 +283,10 @@
 
     resize() {
       const W = this.W = this.clientWidth || innerWidth, H = this.H = this.clientHeight || innerHeight;
+      this.tilt.style.transformOrigin = `50% ${CFG.feetLine * 100}%`;
+      this.tilt.style.transform = `rotate(${-CFG.slopeDeg}deg)`;
+      const ch = CFG.charScale * H;
+      Object.assign(this.cv.style, { height: ch + 'px', top: (CFG.feetLine * H - CFG.videoFeet * ch) + 'px' });
       for (const L of this.layers) {
         let top = 0, h = H, sizeH = H, bg;
         if (L.id === 'mid') h = H * 1.4;
@@ -262,9 +303,10 @@
       const ph = CFG.productH * H, bottomY = CFG.groundTop * H + 0.012 * H;
       this.prods.forEach(p => { p.style.height = ph + 'px'; p.style.top = (bottomY - ph) + 'px'; });
       this.titles.forEach((t, i) => { t.style.fontSize = Math.min(W * 0.14, W * 0.96 / (PRODUCTS[i].name.length * 0.64)) + 'px'; });
-      const sw = 0.5 * H, sh = 0.045 * H;
+      const sw = 0.5 * ch, sh = 0.045 * ch;
       Object.assign(this.shadow.style, { width: sw + 'px', height: sh + 'px', top: (CFG.feetLine * H - sh * 0.5) + 'px' });
       this.lastPp = -1;
+      if (this.updGuides) this.updGuides();
     }
 
     tick(now) {
