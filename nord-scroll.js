@@ -88,7 +88,7 @@
   .title{position:absolute;left:50%;white-space:nowrap;font-weight:800;letter-spacing:-.02em;line-height:.9;color:transparent;-webkit-text-stroke:1.5px var(--stroke);opacity:0;will-change:transform,opacity}
   .prod{position:absolute;left:50%;width:auto;will-change:transform}
   .shadow{position:absolute;left:50%;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(0,0,0,.4),rgba(0,0,0,0))}
-  .cv{position:absolute;left:50%;transform:translateX(-50%)}
+  .cv{position:absolute;left:50%;transform:translateX(-50%);clip-path:inset(0 2% 0 0)}
   .veil{position:absolute;inset:0;pointer-events:none;background:var(--veil)}
   .spot{position:absolute;right:9%;top:50%;height:64%;transform:translateY(-50%) scale(.9);opacity:0;transition:opacity .6s,transform .8s;pointer-events:none}
   .spot img{height:100%;width:auto;display:block}
