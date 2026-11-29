@@ -31,10 +31,10 @@
     attack: 0.25,            // kalkış yumuşaklığı (sn)
     release: 0.45,           // duruş yumuşaklığı (sn)
     backlog: 2,              // scroll bıraktıktan sonra yürüyüşün sürebileceği en fazla süre (sn)
-    maxRate: 1.6,            // sert scroll'da en yüksek tempo
+    maxRate: 1.4,            // sert scroll'da en yüksek tempo
     cropRight: 0.02,         // videonun sağ kenarından kırpılan pay (0.02 = %2)
-    keyLo: 0.08, keyHi: 0.26, spill: 1,                    // chromakey: alt eşik, üst eşik, yeşil sızıntı temizliği (0-1)
-    lateFrom: 24, lateLo: 0.08, lateHi: 0.26, lateSpill: 1, // son klip (24. sn sonrası) için ayrı eşikler
+    keyLo: 0.1, keyHi: 0.17, spill: 1,                      // chromakey: alt eşik, üst eşik, yeşil sızıntı temizliği (0-1)
+    lateFrom: 24, lateLo: 0.065, lateHi: 0.155, lateSpill: 1, // son klip (24. sn sonrası) için ayrı eşikler
     order: ['far', 'titles', 'ground', 'fog', 'chars', 'products', 'front'],   // arkadan öne
     layers: {
       far:      { type: 'strip',    label: 'Dağ / orman (en arka)', src: BASE + '/world/far.webp',    speed: 0.05, y: 0.08,  size: 0.275, opacity: 0.7, tilt: 1, lag: 0,    vis: true },
