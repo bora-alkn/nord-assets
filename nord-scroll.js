@@ -4,52 +4,51 @@
   'use strict';
   if (customElements.get('nord-scroll')) return;
 
-  // Görseller ve video, bu dosyanın yüklendiği sürümle (örn. @2.8) aynı adresten okunur; elle sürüm yazmana gerek kalmaz.
   const BASE = (() => {
     try {
       const sc = document.currentScript || [...document.scripts].reverse().find(x => /nord-scroll\.js/.test(x.src));
       if (sc && sc.src) return sc.src.replace(/\/nord-scroll\.js.*$/, '');
     } catch (e) {}
-    return 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@2.8';
+    return 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@2.9';
   })();
 
-  // ───────── AYARLAR (?tune=1 paneli bu değerleri canlı değiştirir, DEĞERLERİ KOPYALA ile alırsın) ─────────
+  // ───────── MASAÜSTÜ AYARLARI (> 820px) ─────────
   const CFG = {
     video: { desktop: BASE + '/video/walk_1080.mp4', mobile: BASE + '/video/walk_720.mp4', duration: 32 },
-    theme: 'light',          // 'light' | 'dark'
-    videoFeet: 0.94,         // videoda ayakların kadrajın üstünden konumu (alttan %6)
-    slopeDeg: 16.3,          // yokuş eğimi (derece)
-    charX: 0.19,             // karakterlerin yatay konumu (ekran genişliği oranı, 0.5 = tam orta)
+    theme: 'light',
+    videoFeet: 0.94,
+    slopeDeg: 16.3,
+    charX: 0.19,
 
-    // ── Kart Görseli, Zamanlama, Blur & Oval Buton Ayarları ──
-    cardX: 0.42,             // kartın sol kenarı (ekran genişliği oranı, 0.0 - 0.7)
-    cardY: 0.44,             // kartın dikey ortası (ekran yüksekliği oranı, 0.1 - 0.9)
-    cardWidth: 620,          // masaüstünde kart görseli genişliği (px)
-    cardInDist: 0.08,        // ürün durağa ne kadar yaklaşınca kart belirsin (ekran genişliği oranı)
-    cardOutDist: 0.5,        // ürün duraktan ne kadar uzaklaşınca kart kaybolsun (ekran genişliği oranı)
-    cardFadeSec: 0.95,       // kart belirme / kaybolma geçiş süresi (sn)
-    cardBlurPx: 30,          // kart belirirken/kaybolurken uygulanacak başlangıç/bitiş blur şiddeti (px)
-    cardShiftPx: 80,         // kart belirirken/kaybolurken dikey/yatay kayma mesafesi (px)
-    btnGapTop: 26,           // kart görseli ile altındaki butonlar arasındaki boşluk (px)
-    btnRadius: 32,           // buton köşe ovalliği (px)
+    // Kart Görseli, Zamanlama, Blur & Oval Buton Ayarları
+    cardX: 0.42,
+    cardY: 0.44,
+    cardWidth: 620,
+    cardInDist: 0.08,
+    cardOutDist: 0.5,
+    cardFadeSec: 0.95,
+    cardBlurPx: 30,
+    cardShiftPx: 80,
+    btnGapTop: 26,
+    btnRadius: 32,
 
-    baseSpeed: 440,          // dünya hızı px/sn (1080p) → ayaklar kayıyorsa ayarla
-    speedKeys: [[0, 1], [8, 1], [10, 1.7], [16, 1.7], [18, 0.55], [24, 0.55], [27, 1], [32, 1]], // [sn, hız çarpanı] klip 1-4
-    heroX: 0.72,             // ürünün durağı (ekran genişliği oranı)
-    holdEnd: 0.7,            // video bu scroll noktasında biter; kalan %30 videonun yetişmesi için tampon
-    upWalks: false,          // true: yukarı scroll da yürütür. false: yukarı scroll hiçbir şey yapmaz
-    boost: 1,                // scroll başına yürüyüş gücü (section kısaldıkça etkisi artar)
-    attack: 0.25,            // kalkış yumuşaklığı (sn)
-    release: 0.45,           // duruş yumuşaklığı (sn)
-    backlog: 2,              // scroll bıraktıktan sonra yürüyüşün sürebileceği en fazla süre (sn)
-    maxRate: 1.4,            // sert scroll'da en yüksek tempo
-    cropRight: 0.02,         // videonun sağ kenarından kırpılan pay (0.02 = %2)
-    keyLo: 0.1, keyHi: 0.17, spill: 1,                      // chromakey: alt eşik, üst eşik, yeşil sızıntı temizliği (0-1)
-    lateFrom: 24, lateLo: 0.065, lateHi: 0.155, lateSpill: 1, // son klip (24. sn sonrası) için ayrı eşikler
-    order: ['far', 'titles', 'ground', 'fog', 'chars', 'products', 'front'],   // arkadan öne
+    baseSpeed: 440,
+    speedKeys: [[0, 1], [8, 1], [10, 1.7], [16, 1.7], [18, 0.55], [24, 0.55], [27, 1], [32, 1]],
+    heroX: 0.72,
+    holdEnd: 0.7,
+    upWalks: false,
+    boost: 1,
+    attack: 0.25,
+    release: 0.45,
+    backlog: 2,
+    maxRate: 1.4,
+    cropRight: 0.02,
+    keyLo: 0.1, keyHi: 0.17, spill: 1,
+    lateFrom: 24, lateLo: 0.065, lateHi: 0.155, lateSpill: 1,
+    order: ['far', 'titles', 'ground', 'fog', 'chars', 'products', 'front'],
     layers: {
       far:      { type: 'strip',    label: 'Dağ / orman (en arka)', src: BASE + '/world/far.webp',    speed: 0.05, y: 0.08,  size: 0.275, opacity: 0.7, tilt: 1, lag: 0,    vis: true },
-      titles:   { type: 'titles',   label: 'Dev ürün başlığı',                                        speed: 0.35, y: 0.105, size: 1,     opacity: 0,   tilt: 0,          vis: true },
+      titles:   { type: 'titles',   label: 'Dev ürün başlığı',                                        speed: 0.35, y: 0.105, size: 1,     opacity: 1,   tilt: 0,          vis: true },
       fog:      { type: 'strip',    label: 'Sis',                   src: BASE + '/world/fog.webp',    speed: 1,    y: 0.215, size: 0.195, opacity: 1,   tilt: 1, lag: 0,    vis: true },
       ground:   { type: 'strip',    label: 'Çimen zemin',           src: BASE + '/world/ground.webp', speed: 0.4,  y: 0.29,  size: 0.205, opacity: 1,   tilt: 1, lag: 0,    vis: true },
       products: { type: 'products', label: 'Ürün mockup',                                             speed: 0.55, y: 0.515, size: 0.39,  opacity: 1,   tilt: 1, lag: 0.02, vis: true },
@@ -57,9 +56,32 @@
       front:    { type: 'strip',    label: 'Çakıl + çimen (en ön)', src: BASE + '/world/front.webp',  speed: 0.65, y: 0.30,  size: 0.26,  opacity: 1,   tilt: 1, lag: 0.01, vis: true }
     }
   };
-  const DEF = JSON.stringify(CFG);
 
-  // Ürünler, dev motivasyon başlıkları (motto) ve /world/ klasöründeki kart görselleri
+  // ───────── MOBİL AYARLARI (<= 820px — GitHub'da ayrı klasör gerekmez, sadece konum/boyut) ─────────
+  const MOB = {
+    slopeDeg: 14.0,
+    charX: 0.28,
+    heroX: 0.76,
+    cardX: 0.50,        // mobilde 0.50 = yatay tam orta
+    cardY: 0.23,        // mobilde üst bölgede konumlanır
+    cardWidth: 310,     // mobilde kart görseli genişliği (px)
+    cardInDist: 0.14,
+    cardOutDist: 0.55,
+    btnGapTop: 14,
+    layers: {
+      far:      { y: 0.38, size: 0.18, opacity: 0.7, tilt: 1, vis: true },
+      titles:   { y: 0.06, size: 0.85, opacity: 1,   tilt: 0, vis: true },
+      fog:      { y: 0.48, size: 0.14, opacity: 1,   tilt: 1, vis: true },
+      ground:   { y: 0.54, size: 0.15, opacity: 1,   tilt: 1, vis: true },
+      products: { y: 0.72, size: 0.28, opacity: 1,   tilt: 1, vis: true },
+      chars:    { y: 0.68, size: 0.34, opacity: 1,   tilt: 0.85, vis: true },
+      front:    { y: 0.56, size: 0.18, opacity: 1,   tilt: 1, vis: true }
+    }
+  };
+
+  const DEF_CFG = JSON.stringify(CFG);
+  const DEF_MOB = JSON.stringify(MOB);
+
   const PRODUCTS = [
     { id: 'whey',     name: 'ULTRA PURE WHEY',      motto: 'GÜÇLEN',  img: BASE + '/world/urun_whey.webp',    cardImg: BASE + '/world/whey_kart.webp', t: 5,  href: '/whey',    buyHref: '' },
     { id: 'bcaa',     name: 'BCAA 4:1:1',           motto: 'KORU',    img: BASE + '/world/urun_bcaa.webp',    cardImg: BASE + '/world/bcaa_kart.webp', t: 13, href: '/bcaa',    buyHref: '' },
@@ -72,7 +94,6 @@
   const MOVERS = ['far', 'fog', 'ground', 'front', 'products', 'titles'];
   const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
 
-  // Hız profilinin integrali: video saniyesi -> dünya konumu (px, 1080p)
   const STEP = 1 / 30, N = Math.ceil(D / STEP), POS = new Float32Array(N + 1);
   const speedAt = (t) => {
     const k = CFG.speedKeys;
@@ -96,27 +117,18 @@
   .stage{--bg:transparent;--fg:#10161b;--acc:#58707f;--sub:#33414b;--stroke:rgba(16,22,27,.26);--b1:#10161b;--b1t:#fff;--veil:none;
     --card-fade:.95s;--card-blur:30px;--card-shift:80px;--btn-gap:26px;--btn-rad:32px;--card-w:620px;
     position:absolute;inset:0;overflow:hidden;background:transparent;color:var(--fg);font-family:'Helvetica Neue',Helvetica,Arial,sans-serif}
-  .stage[data-theme=dark]{--bg:transparent;--fg:#eaf0f3;--acc:#9fb7c6;--sub:#c3d0d8;--stroke:rgba(234,240,243,.38);--b1:#eaf0f3;--b1t:#0b0f12;
-    --veil:none}
+  .stage[data-theme=dark]{--bg:transparent;--fg:#eaf0f3;--acc:#9fb7c6;--sub:#c3d0d8;--stroke:rgba(234,240,243,.38);--b1:#eaf0f3;--b1t:#0b0f12;--veil:none}
   .scene{position:absolute;inset:0;background:transparent;will-change:filter,opacity}
   .lw{position:absolute;inset:0;pointer-events:none;background:transparent}
   .strip{position:absolute;left:0;will-change:transform;background-color:transparent}
 
-  /* ── Beyaz Dolgulu Nordik Dev Motivasyon Başlıkları ── */
   .title{
-    position:absolute;
-    left:50%;
-    white-space:nowrap;
+    position:absolute;left:50%;white-space:nowrap;
     font-family:'Cinzel','Norse','Skranji','Futura','Arial Black',sans-serif;
-    font-weight:900;
-    letter-spacing:.14em;
-    line-height:.92;
-    text-transform:uppercase;
-    color:#ffffff;
-    -webkit-text-stroke:0px transparent;
+    font-weight:900;letter-spacing:.14em;line-height:.92;text-transform:uppercase;
+    color:#ffffff;-webkit-text-stroke:0px transparent;
     text-shadow:0 8px 34px rgba(10,16,22,.22);
-    opacity:0;
-    will-change:transform,opacity;
+    opacity:0;will-change:transform,opacity;
   }
 
   .prod{position:absolute;left:50%;width:auto;will-change:transform;pointer-events:auto;cursor:pointer}
@@ -127,52 +139,36 @@
   /* ── Kart Görseli & Altındaki Oval Butonlar ── */
   .cards{position:absolute;inset:0;pointer-events:none}
   .card{
-    position:absolute;
-    left:42%;
-    top:44%;
-    width:min(var(--card-w), 42vw);
-    display:flex;
-    flex-direction:column;
-    align-items:flex-start;
+    position:absolute;left:42%;top:44%;
+    width:min(var(--card-w), 88vw);
+    display:flex;flex-direction:column;align-items:flex-start;
     transform:translate3d(calc(-1 * var(--card-shift)), -50%, 0) scale(.97);
-    filter:blur(var(--card-blur));
-    opacity:0;
-    pointer-events:none;
+    filter:blur(var(--card-blur));opacity:0;pointer-events:none;
     will-change:transform,opacity,filter;
     transition:
       opacity var(--card-fade) cubic-bezier(.22,1,.36,1),
       transform calc(var(--card-fade) * 1.2) cubic-bezier(.22,1,.36,1),
       filter var(--card-fade) cubic-bezier(.22,1,.36,1);
   }
-  .card.on{
-    opacity:1;
-    transform:translate3d(0, -50%, 0) scale(1);
-    filter:blur(0px);
-    pointer-events:auto;
+  .card.on{opacity:1;transform:translate3d(0, -50%, 0) scale(1);filter:blur(0px);pointer-events:auto}
+
+  /* Mobil modda kart yatay merkezlenir */
+  .stage.mob .card{
+    align-items:center;
+    transform:translate3d(-50%, calc(-50% - var(--card-shift) * .5), 0) scale(.97);
   }
-  .card-img{
-    width:100%;
-    height:auto;
-    display:block;
-    user-select:none;
-    pointer-events:none;
+  .stage.mob .card.on{
+    transform:translate3d(-50%, -50%, 0) scale(1);
   }
-  .btns{
-    display:flex;
-    gap:12px;
-    margin-top:var(--btn-gap);
-    flex-wrap:wrap;
-  }
+  .stage.mob .btns{justify-content:center}
+  .stage.mob .card button{padding:11px 18px;font-size:10px;letter-spacing:.15em}
+
+  .card-img{width:100%;height:auto;display:block;user-select:none;pointer-events:none}
+  .btns{display:flex;gap:10px;margin-top:var(--btn-gap);flex-wrap:wrap}
   .card button{
-    font-family:inherit;
-    font-size:11px;
-    font-weight:700;
-    letter-spacing:.2em;
-    padding:14px 26px;
-    border-radius:var(--btn-rad);
-    cursor:pointer;
-    border:1px solid var(--fg);
-    transition:background .25s ease, color .25s ease, transform .2s ease;
+    font-family:inherit;font-size:11px;font-weight:700;letter-spacing:.2em;
+    padding:14px 26px;border-radius:var(--btn-rad);cursor:pointer;
+    border:1px solid var(--fg);transition:background .25s ease, color .25s ease, transform .2s ease;
   }
   .card button:active{transform:scale(.97)}
   .b1{background:var(--b1);color:var(--b1t)}
@@ -196,18 +192,13 @@
   .tune input[type=range]{width:100%;margin:0}
   .tune output{text-align:right;color:#9fb7c6}
   .tune button{padding:5px 8px;font-size:10px;letter-spacing:.08em;background:#2b333a;color:#eaf0f3;border:1px solid #46525c;cursor:pointer}
+  .tune button.act{background:#2aa86b;border-color:#2aa86b;color:#08140d;font-weight:700}
   .tune .row{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
   .lc{border:1px solid #2f3a42;padding:6px 8px;margin:6px 0}
   .lh{display:flex;gap:4px;align-items:center;margin-bottom:4px}
   .lh b{flex:1;font-size:11px}
   .lh i{font-style:normal;color:#ff9d6e;font-size:9px}
-  @media (max-width:820px){
-    .card{left:6%;right:6%;width:auto;top:4%;align-items:center;transform:translate3d(0, calc(-1 * var(--card-shift)), 0) scale(.97)}
-    .card.on{transform:translate3d(0, 0, 0) scale(1)}
-    .card-img{max-width:320px}
-    .btns{margin-top:14px;justify-content:center}
-    .tune{width:230px}
-  }`;
+  @media (max-width:820px){ .tune{width:230px} }`;
 
   class NordScroll extends HTMLElement {
     connectedCallback() {
@@ -220,6 +211,32 @@
     disconnectedCallback() {
       cancelAnimationFrame(this._raf);
       removeEventListener('resize', this.onResize);
+    }
+
+    // Aktif profil: ekran <= 820px ise veya panelden Mobil Önizleme seçildiyse MOB, değilse CFG
+    isMob() {
+      if (this.forceMob != null) return this.forceMob;
+      return (this.clientWidth || innerWidth) <= 820;
+    }
+    active() {
+      const m = this.isMob();
+      return {
+        isMob: m,
+        slopeDeg: m ? MOB.slopeDeg : CFG.slopeDeg,
+        charX: m ? MOB.charX : CFG.charX,
+        heroX: m ? MOB.heroX : CFG.heroX,
+        cardX: m ? MOB.cardX : CFG.cardX,
+        cardY: m ? MOB.cardY : CFG.cardY,
+        cardWidth: m ? MOB.cardWidth : CFG.cardWidth,
+        cardInDist: m ? MOB.cardInDist : CFG.cardInDist,
+        cardOutDist: m ? MOB.cardOutDist : CFG.cardOutDist,
+        btnGapTop: m ? MOB.btnGapTop : CFG.btnGapTop
+      };
+    }
+    layerCfg(id) {
+      const base = CFG.layers[id];
+      if (!this.isMob() || !MOB.layers[id]) return base;
+      return Object.assign({}, base, MOB.layers[id]);
     }
 
     build() {
@@ -275,7 +292,7 @@
       this.tick = this.tick.bind(this);
       this.V = 0; this.tv = 0; this.rate = 0; this.lastP = 0; this.bl = 14;
       this.lastDrawn = -1; this.completed = false; this.ready = false; this.sec = null;
-      this.manualT = null; this.dirty = true; this.snap = true;
+      this.manualT = null; this.dirty = true; this.snap = true; this.forceMob = null;
 
       this.setupVideo(r);
       this.setupGL();
@@ -299,7 +316,7 @@
     }
 
     setupVideo(r) {
-      const mobile = innerWidth < 820 || (navigator.connection && navigator.connection.saveData);
+      const mobile = innerWidth <= 820 || (navigator.connection && navigator.connection.saveData);
       const v = document.createElement('video');
       v.muted = true; v.defaultMuted = true; v.playsInline = true; v.preload = 'auto'; v.crossOrigin = 'anonymous';
       v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
@@ -385,26 +402,29 @@
 
     resize() {
       const W = this.W = this.clientWidth || innerWidth, H = this.H = this.clientHeight || innerHeight;
-      const Ls = CFG.layers, piv = Ls.chars.y * H, cx = (W > 820 ? CFG.charX : 0.5) * W;
-      this.stage.dataset.theme = CFG.theme;
+      const A = this.active();
+      const chL = this.layerCfg('chars');
+      const piv = chL.y * H, cx = A.charX * W;
 
-      // Kart, buton ve blur CSS değişkenlerini uygula
+      this.stage.dataset.theme = CFG.theme;
+      this.stage.classList.toggle('mob', A.isMob);
+
       const st = this.stage.style;
-      st.setProperty('--card-w', CFG.cardWidth + 'px');
+      st.setProperty('--card-w', A.cardWidth + 'px');
       st.setProperty('--card-fade', CFG.cardFadeSec + 's');
       st.setProperty('--card-blur', CFG.cardBlurPx + 'px');
       st.setProperty('--card-shift', CFG.cardShiftPx + 'px');
-      st.setProperty('--btn-gap', CFG.btnGapTop + 'px');
+      st.setProperty('--btn-gap', A.btnGapTop + 'px');
       st.setProperty('--btn-rad', CFG.btnRadius + 'px');
 
       CFG.order.forEach((id, i) => {
-        const l = Ls[id], w = this.lw[id].style;
+        const l = this.layerCfg(id), w = this.lw[id].style;
         w.zIndex = i + 1; w.display = l.vis ? 'block' : 'none'; w.opacity = l.opacity;
-        w.transformOrigin = `${cx}px ${piv}px`; w.transform = `rotate(${-CFG.slopeDeg * l.tilt}deg)`;
+        w.transformOrigin = `${cx}px ${piv}px`; w.transform = `rotate(${-A.slopeDeg * l.tilt}deg)`;
       });
 
       for (const id of STRIPS) {
-        const l = Ls[id], el = this.strip[id].style, img = this.imgs[id];
+        const l = this.layerCfg(id), el = this.strip[id].style, img = this.imgs[id];
         const sizeH = l.size * H;
         const nw = img ? img.naturalWidth : 1200, nh = img ? img.naturalHeight : 600;
         const tile = this.tile[id] = nw * (sizeH / nh);
@@ -415,23 +435,23 @@
         el.width = (W + tile * 3) + 'px'; el.background = bg; el.backgroundColor = 'transparent';
       }
 
-      const pl = Ls.products, ph = pl.size * H;
+      const pl = this.layerCfg('products'), ph = pl.size * H;
       this.prods.forEach(p => { p.style.height = ph + 'px'; p.style.top = (pl.y * H - ph) + 'px'; });
 
-      const tl = Ls.titles;
+      const tl = this.layerCfg('titles');
       this.titles.forEach((t, i) => {
         t.style.fontSize = Math.min(W * 0.14, W * 0.92 / (PRODUCTS[i].motto.length * 0.72)) * tl.size + 'px';
         t.style.top = (tl.y * H) + 'px';
       });
 
-      const ch = Ls.chars.size * H;
-      Object.assign(this.cv.style, { left: cx + 'px', height: ch + 'px', top: (Ls.chars.y * H - CFG.videoFeet * ch) + 'px' });
+      const ch = chL.size * H;
+      Object.assign(this.cv.style, { left: cx + 'px', height: ch + 'px', top: (chL.y * H - CFG.videoFeet * ch) + 'px' });
       const sw = 0.5 * ch, sh = 0.045 * ch;
-      Object.assign(this.shadow.style, { left: cx + 'px', width: sw + 'px', height: sh + 'px', top: (Ls.chars.y * H - sh * 0.5) + 'px' });
+      Object.assign(this.shadow.style, { left: cx + 'px', width: sw + 'px', height: sh + 'px', top: (chL.y * H - sh * 0.5) + 'px' });
 
       this.cards.forEach((c) => {
-        if (W > 820) { c.style.left = CFG.cardX * 100 + '%'; c.style.top = CFG.cardY * 100 + '%'; }
-        else { c.style.left = ''; c.style.top = ''; }
+        c.style.left = A.cardX * 100 + '%';
+        c.style.top = A.cardY * 100 + '%';
       });
 
       this.dirty = true;
@@ -442,9 +462,8 @@
       this._raf = requestAnimationFrame(this.tick);
       const dt = Math.min((now - this.lastNow) / 1000, 0.1); this.lastNow = now;
       if (!this.ready) return;
-      const vid = this.vid, W = this.W, H = this.H, Ls = CFG.layers, manual = this.manualT != null;
+      const vid = this.vid, W = this.W, H = this.H, A = this.active(), manual = this.manualT != null;
 
-      // ── scroll durumu
       const { p: prog, range } = this.progress();
       const dprog = prog - this.lastP, dpx = dprog * range; this.lastP = prog;
       if (!manual) {
@@ -457,7 +476,6 @@
       }
       const waiting = this.completed && prog >= 0.03;
 
-      // ── tempo: ödenmiş süreye (V) doğru yumuşak kalkış, üstel duruş
       const gap = this.V - vid.currentTime;
       const allowed = !manual && !this.completed;
       const cap = allowed ? clamp(gap / Math.max(CFG.release, 0.05), 0, CFG.maxRate) : 0;
@@ -469,7 +487,6 @@
         if (vid.paused) vid.play().catch(() => {});
       } else if (!vid.paused) vid.pause();
 
-      // ── 60 fps akıcılık için video zamanını interpole et
       if (!manual && !vid.paused && !vid.seeking) {
         this.tv += dt * this.rate;
         const e = vid.currentTime - this.tv;
@@ -478,11 +495,10 @@
 
       if (vid.currentTime !== this.lastDrawn) { this.draw(); this.lastDrawn = vid.currentTime; }
 
-      // ── katmanlar: her biri kendi hızında, ön katmanlar gecikmeli durur
       const s = H / 1080, Pp = pos(this.tv) * s;
       let changed = this.dirty; this.dirty = false;
       for (const id of MOVERS) {
-        const l = Ls[id], tgt = Pp * l.speed;
+        const l = this.layerCfg(id), tgt = Pp * l.speed;
         const k = (l.lag > 0 && !this.snap) ? 1 - Math.exp(-dt / l.lag) : 1;
         const nc = this.cur[id] + (tgt - this.cur[id]) * k;
         if (Math.abs(nc - this.cur[id]) > 0.004) changed = true;
@@ -490,21 +506,22 @@
       }
       this.snap = false;
 
-      const hx = (CFG.heroX - 0.5) * W;
-      const dxP = PRODUCTS.map(p => pos(p.t) * s * Ls.products.speed - this.cur.products);
+      const hx = (A.heroX - 0.5) * W;
+      const pSpd = this.layerCfg('products').speed;
+      const tSpd = this.layerCfg('titles').speed;
+      const dxP = PRODUCTS.map(p => pos(p.t) * s * pSpd - this.cur.products);
       if (changed) {
         for (const id of STRIPS) this.strip[id].style.transform = `translate3d(${-(this.cur[id] % this.tile[id])}px,0,0)`;
         PRODUCTS.forEach((p, i) => {
           this.prods[i].style.transform = `translate3d(${hx + dxP[i]}px,0,0) translateX(-50%)`;
           const pr = 1 - Math.min(Math.abs(dxP[i]) / (W * 0.8), 1);
           this.titles[i].style.opacity = (pr * pr * (3 - 2 * pr)) * 0.95;
-          this.titles[i].style.transform = `translate(calc(-50% + ${pos(p.t) * s * Ls.titles.speed - this.cur.titles}px),0)`;
+          this.titles[i].style.transform = `translate(calc(-50% + ${pos(p.t) * s * tSpd - this.cur.titles}px),0)`;
         });
       }
 
-      // ── kartların belirme / kaybolma zamanlaması (histerezis eşikli)
-      const inDist = W * CFG.cardInDist;
-      const outDist = Math.max(W * CFG.cardOutDist, inDist + 10);
+      const inDist = W * A.cardInDist;
+      const outDist = Math.max(W * A.cardOutDist, inDist + 10);
       this.cards.forEach((c, i) => {
         const a = Math.abs(dxP[i]);
         let on = c.classList.contains('on') ? a < outDist : a < inDist;
@@ -512,7 +529,6 @@
         c.classList.toggle('on', on);
       });
 
-      // ── sahne genel blur: final çıkışı (son üründen sonra) ve bekleme
       let tb = 0;
       if (!manual) {
         const lastT = PRODUCTS[PRODUCTS.length - 1].t;
@@ -526,7 +542,7 @@
       else if (sc.filter) { sc.filter = ''; sc.opacity = ''; }
     }
 
-    // ───────── Wix Canlı Layout Paneli: sitenin adresinin sonuna ?tune=1 ekle ─────────
+    // ───────── Wix Canlı Layout Paneli (Masaüstü & Mobil Ayrı Düzenleme) ─────────
     initTune() {
       const root = document.createElement('div');
       root.className = 'tune';
@@ -536,28 +552,46 @@
       gf.className = 'g gh'; gh.className = 'g gv'; gc.className = 'g gv';
       gf.style.background = '#ff4d4d'; gh.style.background = '#e0a800'; gc.style.background = '#2aa86b';
       this.stage.append(gf, gh, gc);
-      this.updGuides = () => { gf.style.top = CFG.layers.chars.y * this.H + 'px'; gh.style.left = CFG.heroX * this.W + 'px'; gc.style.left = (this.W > 820 ? CFG.charX : 0.5) * this.W + 'px'; };
+      this.updGuides = () => {
+        const A = this.active(), chL = this.layerCfg('chars');
+        gf.style.top = chL.y * this.H + 'px';
+        gh.style.left = A.heroX * this.W + 'px';
+        gc.style.left = A.charX * this.W + 'px';
+      };
 
       root.addEventListener('input', (e) => {
-        const t = e.target, d = t.dataset;
+        const t = e.target, d = t.dataset, m = this.isMob();
         if (d.time != null) {
           this.manualT = +t.value; this.vid.currentTime = this.manualT; this.tv = this.manualT; this.snap = true;
         } else if (d.g) {
-          CFG[d.g] = +t.value; this.lastDrawn = -1;
+          const val = +t.value;
+          const mobKeys = ['slopeDeg', 'charX', 'heroX', 'cardX', 'cardY', 'cardWidth', 'cardInDist', 'cardOutDist', 'btnGapTop'];
+          if (m && mobKeys.includes(d.g)) MOB[d.g] = val;
+          else CFG[d.g] = val;
+          this.lastDrawn = -1;
           if (d.g === 'baseSpeed') buildPos();
           this.resize();
         } else if (d.l) {
-          CFG.layers[d.l][d.f] = +t.value;
+          const val = +t.value;
+          if (m && MOB.layers[d.l] && (d.f in MOB.layers[d.l])) MOB.layers[d.l][d.f] = val;
+          else CFG.layers[d.l][d.f] = val;
           this.resize();
         } else return;
         if (t.nextElementSibling) t.nextElementSibling.textContent = (+t.value).toFixed(2);
       });
+
       root.addEventListener('click', (e) => {
-        const b = e.target.closest('button'), t = e.target;
-        if (t.dataset.vis) { CFG.layers[t.dataset.vis].vis = t.checked; this.resize(); return; }
+        const b = e.target.closest('button'), t = e.target, m = this.isMob();
+        if (t.dataset.vis) {
+          if (m && MOB.layers[t.dataset.vis]) MOB.layers[t.dataset.vis].vis = t.checked;
+          else CFG.layers[t.dataset.vis].vis = t.checked;
+          this.resize(); return;
+        }
         if (!b) return;
         const a = b.dataset.act, id = b.dataset.l, o = CFG.order, i = o.indexOf(id);
         if (a === 'min') root.classList.toggle('min');
+        else if (a === 'modeDesk') { this.forceMob = false; this.resize(); this.renderTune(); }
+        else if (a === 'modeMob') { this.forceMob = true; this.resize(); this.renderTune(); }
         else if (a === 'jump') { this.manualT = +b.dataset.v; this.vid.currentTime = this.manualT; this.tv = this.manualT; this.snap = true; this.renderTune(); }
         else if (a === 'live') { this.manualT = null; this.V = this.vid.currentTime; this.completed = false; this.lastP = this.progress().p; this.renderTune(); }
         else if (a === 'up') { CFG.upWalks = !CFG.upWalks; this.renderTune(); }
@@ -565,21 +599,13 @@
         else if (a === 'theme') { CFG.theme = CFG.theme === 'light' ? 'dark' : 'light'; this.resize(); this.renderTune(); }
         else if (a === 'front' && i < o.length - 1) { [o[i], o[i + 1]] = [o[i + 1], o[i]]; this.resize(); this.renderTune(); }
         else if (a === 'back' && i > 0) { [o[i], o[i - 1]] = [o[i - 1], o[i]]; this.resize(); this.renderTune(); }
-        else if (a === 'reset') { Object.assign(CFG, JSON.parse(DEF)); buildPos(); this.resize(); this.renderTune(); }
+        else if (a === 'reset') {
+          Object.assign(CFG, JSON.parse(DEF_CFG));
+          Object.assign(MOB, JSON.parse(DEF_MOB));
+          buildPos(); this.resize(); this.renderTune();
+        }
         else if (a === 'copy') {
-          const out = {
-            cropRight: CFG.cropRight, keyLo: CFG.keyLo, keyHi: CFG.keyHi, spill: CFG.spill,
-            lateFrom: CFG.lateFrom, lateLo: CFG.lateLo, lateHi: CFG.lateHi, lateSpill: CFG.lateSpill,
-            theme: CFG.theme, slopeDeg: CFG.slopeDeg, charX: CFG.charX,
-            cardX: CFG.cardX, cardY: CFG.cardY, cardWidth: CFG.cardWidth,
-            cardInDist: CFG.cardInDist, cardOutDist: CFG.cardOutDist,
-            cardFadeSec: CFG.cardFadeSec, cardBlurPx: CFG.cardBlurPx, cardShiftPx: CFG.cardShiftPx,
-            btnGapTop: CFG.btnGapTop, btnRadius: CFG.btnRadius,
-            baseSpeed: CFG.baseSpeed, heroX: CFG.heroX, holdEnd: CFG.holdEnd, upWalks: CFG.upWalks,
-            boost: CFG.boost, attack: CFG.attack, release: CFG.release, backlog: CFG.backlog, maxRate: CFG.maxRate,
-            order: CFG.order, layers: {}
-          };
-          CFG.order.forEach((k) => { const l = CFG.layers[k]; out.layers[k] = { speed: l.speed, y: l.y, size: l.size, opacity: l.opacity, tilt: l.tilt, lag: l.lag, vis: l.vis }; });
+          const out = { desktop: CFG, mobile: MOB };
           const txt = JSON.stringify(out);
           (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).catch(() => prompt('Kopyala:', txt));
           b.textContent = 'KOPYALANDI'; setTimeout(() => { b.textContent = 'DEĞERLERİ KOPYALA'; }, 1500);
@@ -589,40 +615,41 @@
     }
 
     renderTune() {
+      const m = this.isMob(), A = this.active();
       const sl = (attrs, name, a, b, st, v) => `<label>${name}<input type="range" ${attrs} min="${a}" max="${b}" step="${st}" value="${v}"><output>${(+v).toFixed(2)}</output></label>`;
       const GC = [
-        ['cardX', 'kart yatay x', 0, 0.7, 0.01],
-        ['cardY', 'kart dikey y', 0.15, 0.85, 0.01],
-        ['cardWidth', 'kart genişlik', 220, 620, 10],
-        ['cardInDist', 'belirme eşiği', 0.03, 0.35, 0.01],
-        ['cardOutDist', 'kaybolma eşiği', 0.08, 0.5, 0.01],
-        ['cardFadeSec', 'geçiş süresi', 0.1, 1.5, 0.05],
-        ['cardBlurPx', 'kart blur px', 0, 30, 1],
-        ['cardShiftPx', 'kayma mesafe', 0, 80, 2],
-        ['btnGapTop', 'buton boşluk', 4, 48, 2],
-        ['btnRadius', 'buton ovallik', 0, 999, 2]
+        ['cardX', 'kart yatay x', 0, 1, 0.01, A.cardX],
+        ['cardY', 'kart dikey y', 0.1, 0.9, 0.01, A.cardY],
+        ['cardWidth', 'kart genişlik', 180, 620, 10, A.cardWidth],
+        ['cardInDist', 'belirme eşiği', 0.03, 0.4, 0.01, A.cardInDist],
+        ['cardOutDist', 'kaybolma eşiği', 0.08, 0.7, 0.01, A.cardOutDist],
+        ['cardFadeSec', 'geçiş süresi', 0.1, 1.5, 0.05, CFG.cardFadeSec],
+        ['cardBlurPx', 'kart blur px', 0, 30, 1, CFG.cardBlurPx],
+        ['cardShiftPx', 'kayma mesafe', 0, 80, 2, CFG.cardShiftPx],
+        ['btnGapTop', 'buton boşluk', 4, 48, 2, A.btnGapTop],
+        ['btnRadius', 'buton ovallik', 0, 999, 2, CFG.btnRadius]
       ];
       const GF = [
-        ['slopeDeg', 'eğim °', 0, 20, 0.1],
-        ['charX', 'karakter x', 0.15, 0.6, 0.01],
-        ['baseSpeed', 'dünya hızı', 150, 900, 10],
-        ['heroX', 'ürün durağı', 0.55, 0.9, 0.01],
-        ['holdEnd', 'bitiş noktası', 0.4, 0.95, 0.01],
-        ['boost', 'scroll gücü', 0.5, 3, 0.05],
-        ['attack', 'kalkış sn', 0.05, 1, 0.05],
-        ['release', 'duruş sn', 0.2, 2, 0.05],
-        ['backlog', 'maks süre sn', 1, 10, 0.5],
-        ['maxRate', 'maks tempo', 1, 2, 0.05]
+        ['slopeDeg', 'eğim °', 0, 20, 0.1, A.slopeDeg],
+        ['charX', 'karakter x', 0.1, 0.7, 0.01, A.charX],
+        ['heroX', 'ürün durağı', 0.4, 0.9, 0.01, A.heroX],
+        ['baseSpeed', 'dünya hızı', 150, 900, 10, CFG.baseSpeed],
+        ['holdEnd', 'bitiş noktası', 0.4, 0.95, 0.01, CFG.holdEnd],
+        ['boost', 'scroll gücü', 0.5, 3, 0.05, CFG.boost],
+        ['attack', 'kalkış sn', 0.05, 1, 0.05, CFG.attack],
+        ['release', 'duruş sn', 0.2, 2, 0.05, CFG.release],
+        ['backlog', 'maks süre sn', 1, 10, 0.5, CFG.backlog],
+        ['maxRate', 'maks tempo', 1, 2, 0.05, CFG.maxRate]
       ];
       const GK = [
-        ['cropRight', 'sağ kırpma', 0, 0.1, 0.005],
-        ['keyLo', 'eşik alt', 0.02, 0.4, 0.005],
-        ['keyHi', 'eşik üst', 0.05, 0.6, 0.005],
-        ['spill', 'yeşil sızıntı', 0, 1, 0.05],
-        ['lateFrom', 'son klip sn', 16, 32, 0.5],
-        ['lateLo', 'son: eşik alt', 0.02, 0.4, 0.005],
-        ['lateHi', 'son: eşik üst', 0.05, 0.6, 0.005],
-        ['lateSpill', 'son: sızıntı', 0, 1, 0.05]
+        ['cropRight', 'sağ kırpma', 0, 0.1, 0.005, CFG.cropRight],
+        ['keyLo', 'eşik alt', 0.02, 0.4, 0.005, CFG.keyLo],
+        ['keyHi', 'eşik üst', 0.05, 0.6, 0.005, CFG.keyHi],
+        ['spill', 'yeşil sızıntı', 0, 1, 0.05, CFG.spill],
+        ['lateFrom', 'son klip sn', 16, 32, 0.5, CFG.lateFrom],
+        ['lateLo', 'son: eşik alt', 0.02, 0.4, 0.005, CFG.lateLo],
+        ['lateHi', 'son: eşik üst', 0.05, 0.6, 0.005, CFG.lateHi],
+        ['lateSpill', 'son: sızıntı', 0, 1, 0.05, CFG.lateSpill]
       ];
       const S = { speed: ['speed', 'hız ×', 0, 4, 0.05], y: ['y', 'dikey konum', 0, 1.2, 0.005], size: ['size', 'boyut', 0.05, 1.5, 0.005], opacity: ['opacity', 'opaklık', 0, 1, 0.05], tilt: ['tilt', 'eğim ×', 0, 1.2, 0.05], lag: ['lag', 'gecikme sn', 0, 0.6, 0.01] };
       const F = {
@@ -633,27 +660,31 @@
       };
       const NAME = { products: { y: 'taban y', size: 'boy' }, chars: { y: 'ayak y', size: 'boyut' }, titles: { speed: 'paralaks' } };
       const layers = [...CFG.order].reverse().map((id) => {
-        const l = CFG.layers[id];
+        const l = this.layerCfg(id);
         const miss = l.type === 'strip' && !this.imgs[id] ? '<i>görsel yok</i>' : '';
         const rows = F[l.type].map((f) => { const d = S[f]; return sl(`data-l="${id}" data-f="${f}"`, (NAME[l.type] && NAME[l.type][f]) || d[1], d[2], d[3], d[4], l[f]); }).join('');
         return `<div class="lc"><div class="lh"><input type="checkbox" data-vis="${id}" ${l.vis ? 'checked' : ''}><b>${l.label}</b>${miss}<button data-act="front" data-l="${id}">▲</button><button data-act="back" data-l="${id}">▼</button></div>${rows}</div>`;
       }).join('');
       this.tuneRoot.innerHTML = `
-        <div class="th">LAYOUT PANELİ<button data-act="min">–</button></div>
+        <div class="th">LAYOUT PANELİ (${m ? 'MOBİL' : 'MASAÜSTÜ'})<button data-act="min">–</button></div>
         <div class="tb">
+          <div class="row">
+            <button data-act="modeDesk" class="${!m ? 'act' : ''}">MASAÜSTÜ AYARI</button>
+            <button data-act="modeMob" class="${m ? 'act' : ''}">MOBİL AYARI</button>
+          </div>
           <h4>ZAMAN (sahneyi scroll'suz gör)</h4>
           <input type="range" data-time min="0" max="${D}" step="0.05" value="${this.manualT == null ? this.tv : this.manualT}" style="width:100%">
           <div class="row">${PRODUCTS.map((p, i) => `<button data-act="jump" data-v="${p.t}">ÜRÜN ${i + 1}</button>`).join('')}<button data-act="live">SCROLL'A DÖN</button></div>
-          <h4>KART, BLUR & BUTONLAR</h4>
-          ${GC.map(([k, n, a, b, st]) => sl(`data-g="${k}"`, n, a, b, st, CFG[k])).join('')}
-          <h4>GENEL SAHNE</h4>
-          ${GF.map(([k, n, a, b, st]) => sl(`data-g="${k}"`, n, a, b, st, CFG[k])).join('')}
+          <h4>${m ? 'MOBİL' : 'MASAÜSTÜ'} — KART, BLUR & BUTONLAR</h4>
+          ${GC.map(([k, n, a, b, st, v]) => sl(`data-g="${k}"`, n, a, b, st, v)).join('')}
+          <h4>${m ? 'MOBİL' : 'MASAÜSTÜ'} — GENEL SAHNE</h4>
+          ${GF.map(([k, n, a, b, st, v]) => sl(`data-g="${k}"`, n, a, b, st, v)).join('')}
           <div class="row"><button data-act="up">YUKARI SCROLL YÜRÜTSÜN: ${CFG.upWalks ? 'EVET' : 'HAYIR'}</button></div>
           <div class="row"><button data-act="theme">TEMA: ${CFG.theme === 'light' ? 'AÇIK' : 'KOYU'}</button></div>
           <h4>CHROMAKEY (karakter arka planı)</h4>
-          ${GK.map(([k, n, a, b, st]) => sl(`data-g="${k}"`, n, a, b, st, CFG[k])).join('')}
+          ${GK.map(([k, n, a, b, st, v]) => sl(`data-g="${k}"`, n, a, b, st, v)).join('')}
           <div class="row"><button data-act="dbg">KEY KONTROL: ${this.dbg ? 'AÇIK' : 'KAPALI'}</button></div>
-          <h4>KATMANLAR (üstteki = en önde)</h4>
+          <h4>${m ? 'MOBİL' : 'MASAÜSTÜ'} — KATMANLAR</h4>
           ${layers}
           <div class="row"><button data-act="copy">DEĞERLERİ KOPYALA</button><button data-act="reset">SIFIRLA</button></div>
         </div>`;
