@@ -9,7 +9,7 @@
       const sc = document.currentScript || [...document.scripts].reverse().find(x => /nord-scroll\.js/.test(x.src));
       if (sc && sc.src) return sc.src.replace(/\/nord-scroll\.js.*$/, '');
     } catch (e) {}
-    return 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@3.9';
+    return 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@4.0';
   })();
 
   // ───────── MASAÜSTÜ AYARLARI (> 820px) ─────────
@@ -23,14 +23,14 @@
     // Kart Görseli, Zamanlama, Blur & Oval Buton Ayarları
     cardX: 0.41,
     cardY: 0.49,
-    cardWidth: 520,
+    cardWidth: 550,
     cardInDist: 0.08,
     cardOutDist: 0.5,
     cardFadeSec: 0.95,
     cardBlurPx: 30,
     cardShiftPx: 80,
     btnGapTop: 8,
-    btnOffsetX: 5,
+    btnOffsetX: 32,
     btnScale: 0.65,
     btnRadius: 32,
 
@@ -49,8 +49,8 @@
     lateFrom: 24, lateLo: 0.065, lateHi: 0.155, lateSpill: 1,
     order: ['far', 'ground', 'chars', 'fog', 'products', 'front'],
     layers: {
-      far:      { type: 'strip',    label: 'Dağ / orman (en arka)', src: BASE + '/world/far.webp',    speed: 0,    y: 0.08,  size: 0.275, opacity: 0.7, tilt: 1, lag: 0,    vis: true },
-      fog:      { type: 'strip',    label: 'Sis',                   src: BASE + '/world/fog.webp',    speed: 1,    y: 0.27,  size: 0.195, opacity: 1,   tilt: 1, lag: 0,    vis: true },
+      far:      { type: 'strip',    label: 'Dağ / orman (en arka)', src: BASE + '/world/far.webp',    speed: 0.05, y: 0.08,  size: 0.275, opacity: 0.7, tilt: 1, lag: 0,    vis: true },
+      fog:      { type: 'strip',    label: 'Sis',                   src: BASE + '/world/fog.webp',    speed: 1,    y: 0.235, size: 0.335, opacity: 1,   tilt: 1, lag: 0,    vis: true },
       ground:   { type: 'strip',    label: 'Çimen zemin',           src: BASE + '/world/ground.webp', speed: 0.4,  y: 0.29,  size: 0.205, opacity: 1,   tilt: 1, lag: 0,    vis: true },
       products: { type: 'products', label: 'Ürün mockup',                                             speed: 0.55, y: 0.515, size: 0.39,  opacity: 1,   tilt: 1, lag: 0.02, vis: true },
       chars:    { type: 'chars',    label: 'Karakterler',                                                          y: 0.445, size: 0.46,  opacity: 1,   tilt: 0.85,       vis: true },
@@ -60,8 +60,8 @@
 
   // ───────── MOBİL AYARLARI (<= 820px) ─────────
   const MOB = {
-    slopeDeg: 22,
-    charX: 0.39,
+    slopeDeg: 25,
+    charX: 0.57,
     heroX: 0.76,
     cardX: 0.50,
     cardY: 0.82,
@@ -69,13 +69,13 @@
     cardInDist: 0.14,
     cardOutDist: 0.55,
     btnGapTop: 4,
-    btnOffsetX: 5,
+    btnOffsetX: -4,
     layers: {
       far:      { y: 0.17,  size: 0.505, opacity: 0.7, tilt: 1,    vis: true },
-      fog:      { y: 0.535, size: 0.175, opacity: 1,   tilt: 1,    vis: true },
+      fog:      { y: 0.455, size: 0.415, opacity: 1,   tilt: 1,    vis: true },
       ground:   { y: 0.555, size: 0.185, opacity: 1,   tilt: 1,    vis: true },
       products: { y: 0.72,  size: 0.345, opacity: 1,   tilt: 1,    vis: true },
-      chars:    { y: 0.68,  size: 0.415, opacity: 1,   tilt: 0.85, vis: true },
+      chars:    { y: 0.68,  size: 0.36,  opacity: 1,   tilt: 0.85, vis: true },
       front:    { y: 0.565, size: 0.265, opacity: 1,   tilt: 1,    vis: true }
     }
   };
@@ -115,7 +115,7 @@
   :host{display:block;position:relative;z-index:0;width:100%;height:100%;overflow:hidden;background:transparent}
   *{box-sizing:border-box}
   .stage{--bg:transparent;--fg:#10161b;--acc:#58707f;--sub:#33414b;--stroke:rgba(16,22,27,.26);--b1:#10161b;--b1t:#fff;--veil:none;
-    --card-fade:.95s;--card-blur:30px;--card-shift:80px;--btn-gap:8px;--btn-off-x:5%;--btn-scale:.65;--btn-rad:32px;--card-w:520px;
+    --card-fade:.95s;--card-blur:30px;--card-shift:80px;--btn-gap:8px;--btn-off-x:32%;--btn-scale:.65;--btn-rad:32px;--card-w:550px;
     position:absolute;inset:0;overflow:hidden;background:transparent;color:var(--fg);font-family:'Helvetica Neue',Helvetica,Arial,sans-serif}
   .stage[data-theme=dark]{--bg:transparent;--fg:#eaf0f3;--acc:#9fb7c6;--sub:#c3d0d8;--stroke:rgba(234,240,243,.38);--b1:#eaf0f3;--b1t:#0b0f12;--veil:none}
   .scene{position:absolute;inset:0;background:transparent;will-change:filter,opacity}
@@ -127,7 +127,7 @@
   .cv{position:absolute;left:50%;transform:translateX(-50%);background:transparent}
   .veil{position:absolute;inset:0;pointer-events:none;background:var(--veil)}
 
-  /* ── Kart Görseli & %35 Küçültülmüş, %5 Sağa Kaydırılmış Oval Butonlar ── */
+  /* ── Kart Görseli & Oval Butonlar ── */
   .cards{position:absolute;inset:0;pointer-events:none}
   .card{
     position:absolute;left:41%;top:49%;
@@ -624,7 +624,7 @@
         ['btnRadius', 'buton ovallik', 0, 999, 2, CFG.btnRadius]
       ];
       const GF = [
-        ['slopeDeg', 'eğim °', 0, 25, 0.1, A.slopeDeg],
+        ['slopeDeg', 'eğim °', 0, 28, 0.1, A.slopeDeg],
         ['charX', 'karakter x', 0.1, 0.7, 0.01, A.charX],
         ['heroX', 'ürün durağı', 0.4, 0.9, 0.01, A.heroX],
         ['baseSpeed', 'dünya hızı', 150, 900, 10, CFG.baseSpeed],
