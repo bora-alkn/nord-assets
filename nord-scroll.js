@@ -4,13 +4,13 @@
   'use strict';
   if (customElements.get('nord-scroll')) return;
 
-  // Görseller ve video, bu dosyanın yüklendiği sürümle (örn. @2.6) aynı adresten okunur; elle sürüm yazmana gerek kalmaz.
+  // Görseller ve video, bu dosyanın yüklendiği sürümle (örn. @2.7) aynı adresten okunur; elle sürüm yazmana gerek kalmaz.
   const BASE = (() => {
     try {
       const sc = document.currentScript || [...document.scripts].reverse().find(x => /nord-scroll\.js/.test(x.src));
       if (sc && sc.src) return sc.src.replace(/\/nord-scroll\.js.*$/, '');
     } catch (e) {}
-    return 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@2.6';
+    return 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@2.7';
   })();
 
   // ───────── AYARLAR (?tune=1 paneli bu değerleri canlı değiştirir, DEĞERLERİ KOPYALA ile alırsın) ─────────
@@ -49,7 +49,7 @@
     order: ['far', 'titles', 'ground', 'fog', 'chars', 'products', 'front'],   // arkadan öne
     layers: {
       far:      { type: 'strip',    label: 'Dağ / orman (en arka)', src: BASE + '/world/far.webp',    speed: 0.05, y: 0.08,  size: 0.275, opacity: 0.7, tilt: 1, lag: 0,    vis: true },
-      titles:   { type: 'titles',   label: 'Dev ürün başlığı',                                        speed: 0.35, y: 0.105, size: 1,     opacity: 0,   tilt: 0,          vis: true },
+      titles:   { type: 'titles',   label: 'Dev ürün başlığı',                                        speed: 0.35, y: 0.105, size: 1,     opacity: 1,   tilt: 0,          vis: true },
       fog:      { type: 'strip',    label: 'Sis',                   src: BASE + '/world/fog.webp',    speed: 1,    y: 0.215, size: 0.195, opacity: 1,   tilt: 1, lag: 0,    vis: true },
       ground:   { type: 'strip',    label: 'Çimen zemin',           src: BASE + '/world/ground.webp', speed: 0.4,  y: 0.29,  size: 0.205, opacity: 1,   tilt: 1, lag: 0,    vis: true },
       products: { type: 'products', label: 'Ürün mockup',                                             speed: 0.55, y: 0.515, size: 0.39,  opacity: 1,   tilt: 1, lag: 0.02, vis: true },
@@ -59,14 +59,13 @@
   };
   const DEF = JSON.stringify(CFG);
 
-  // GitHub'a yüklenen kart görselleri (whey_kart.webp, bcaa_kart.webp, krea_kart.webp, eaa_kart.webp)
+  // Ürünler, dev motivasyon başlıkları (motto) ve /world/ klasöründeki kart görselleri
   const PRODUCTS = [
-    { id: 'whey',     name: 'ULTRA PURE WHEY',      img: BASE + '/world/urun_whey.webp',    cardImg: BASE + '/world/whey_kart.webp', t: 5,  href: '/whey',    buyHref: '' },
-    { id: 'bcaa',     name: 'BCAA 4:1:1',           img: BASE + '/world/urun_bcaa.webp',    cardImg: BASE + '/world/bcaa_kart.webp', t: 13, href: '/bcaa',    buyHref: '' },
-    { id: 'creatine', name: 'CREATINE MONOHYDRATE', img: BASE + '/world/urun_kreatin.webp', cardImg: BASE + '/world/krea_kart.webp', t: 21, href: '/kreatin', buyHref: '' },
-    { id: 'eaa',      name: 'EAA ALL9',             img: BASE + '/world/urun_eaa.webp',     cardImg: BASE + '/world/eaa_kart.webp',  t: 28, href: '/eaa',     buyHref: '' }
+    { id: 'whey',     name: 'ULTRA PURE WHEY',      motto: 'GÜÇLEN',  img: BASE + '/world/urun_whey.webp',    cardImg: BASE + '/world/whey_kart.webp', t: 5,  href: '/whey',    buyHref: '' },
+    { id: 'bcaa',     name: 'BCAA 4:1:1',           motto: 'KORU',    img: BASE + '/world/urun_bcaa.webp',    cardImg: BASE + '/world/bcaa_kart.webp', t: 13, href: '/bcaa',    buyHref: '' },
+    { id: 'creatine', name: 'CREATINE MONOHYDRATE', motto: 'ZORLA',   img: BASE + '/world/urun_kreatin.webp', cardImg: BASE + '/world/krea_kart.webp', t: 21, href: '/kreatin', buyHref: '' },
+    { id: 'eaa',      name: 'EAA ALL9',             motto: 'YENİLEN', img: BASE + '/world/urun_eaa.webp',     cardImg: BASE + '/world/eaa_kart.webp',  t: 28, href: '/eaa',     buyHref: '' }
   ];
-  // "Sepete ekle" → 'nord-cart' olayı gönderir (Velo: $w('#nordScroll').on('nord-cart', e => e.detail.id)). buyHref doluysa o sayfaya da gider.
 
   const D = CFG.video.duration;
   const STRIPS = ['far', 'fog', 'ground', 'front'];
@@ -91,20 +90,38 @@
   };
 
   const CSS = `
-  :host{display:block;position:relative;z-index:0;width:100%;height:100%;overflow:hidden;background:#eef1f3}
+  @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@800;900&display=swap');
+  :host{display:block;position:relative;z-index:0;width:100%;height:100%;overflow:hidden;background:transparent}
   *{box-sizing:border-box}
-  .stage{--bg:#eef1f3;--fg:#10161b;--acc:#58707f;--sub:#33414b;--stroke:rgba(16,22,27,.26);--b1:#10161b;--b1t:#fff;--veil:none;
+  .stage{--bg:transparent;--fg:#10161b;--acc:#58707f;--sub:#33414b;--stroke:rgba(16,22,27,.26);--b1:#10161b;--b1t:#fff;--veil:none;
     --card-fade:.95s;--card-blur:30px;--card-shift:80px;--btn-gap:26px;--btn-rad:32px;--card-w:620px;
-    position:absolute;inset:0;overflow:hidden;background:var(--bg);color:var(--fg);font-family:'Helvetica Neue',Helvetica,Arial,sans-serif}
-  .stage[data-theme=dark]{--bg:#090c0f;--fg:#eaf0f3;--acc:#9fb7c6;--sub:#c3d0d8;--stroke:rgba(234,240,243,.38);--b1:#eaf0f3;--b1t:#0b0f12;
-    --veil:radial-gradient(ellipse at 50% 55%,rgba(0,0,0,0) 55%,rgba(0,0,0,.55) 100%)}
-  .scene{position:absolute;inset:0;will-change:filter,opacity}
-  .lw{position:absolute;inset:0;pointer-events:none}
-  .strip{position:absolute;left:0;will-change:transform}
-  .title{position:absolute;left:50%;white-space:nowrap;font-weight:800;letter-spacing:-.02em;line-height:.9;color:transparent;-webkit-text-stroke:1.5px var(--stroke);opacity:0;will-change:transform,opacity}
+    position:absolute;inset:0;overflow:hidden;background:transparent;color:var(--fg);font-family:'Helvetica Neue',Helvetica,Arial,sans-serif}
+  .stage[data-theme=dark]{--bg:transparent;--fg:#eaf0f3;--acc:#9fb7c6;--sub:#c3d0d8;--stroke:rgba(234,240,243,.38);--b1:#eaf0f3;--b1t:#0b0f12;
+    --veil:none}
+  .scene{position:absolute;inset:0;background:transparent;will-change:filter,opacity}
+  .lw{position:absolute;inset:0;pointer-events:none;background:transparent}
+  .strip{position:absolute;left:0;will-change:transform;background-color:transparent}
+
+  /* ── Beyaz Dolgulu Nordik Dev Motivasyon Başlıkları ── */
+  .title{
+    position:absolute;
+    left:50%;
+    white-space:nowrap;
+    font-family:'Cinzel','Norse','Skranji','Futura','Arial Black',sans-serif;
+    font-weight:900;
+    letter-spacing:.14em;
+    line-height:.92;
+    text-transform:uppercase;
+    color:#ffffff;
+    -webkit-text-stroke:0px transparent;
+    text-shadow:0 8px 34px rgba(10,16,22,.22);
+    opacity:0;
+    will-change:transform,opacity;
+  }
+
   .prod{position:absolute;left:50%;width:auto;will-change:transform;pointer-events:auto;cursor:pointer}
   .shadow{position:absolute;left:50%;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(0,0,0,.4),rgba(0,0,0,0))}
-  .cv{position:absolute;left:50%;transform:translateX(-50%)}
+  .cv{position:absolute;left:50%;transform:translateX(-50%);background:transparent}
   .veil{position:absolute;inset:0;pointer-events:none;background:var(--veil)}
 
   /* ── Kart Görseli & Altındaki Oval Butonlar ── */
@@ -161,9 +178,9 @@
   .b1{background:var(--b1);color:var(--b1t)}
   .b1:hover{background:transparent;color:var(--fg)}
   .b2{background:transparent;color:var(--fg)}
-  .b2:hover{background:var(--fg);color:var(--bg)}
+  .b2:hover{background:var(--fg);color:#ffffff}
 
-  .loader{position:absolute;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:var(--bg);letter-spacing:.5em;font-size:13px;color:var(--acc);transition:opacity .8s}
+  .loader{position:absolute;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(238,241,243,.92);letter-spacing:.5em;font-size:13px;color:var(--acc);transition:opacity .8s}
   .loader.hide{opacity:0;pointer-events:none}
   video{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
   .g{position:absolute;z-index:40;pointer-events:none}
@@ -213,7 +230,7 @@
       <div class="stage" data-theme="${CFG.theme}">
         <div class="scene">
           ${strip('far')}
-          <div class="lw" data-l="titles">${P.map(p => `<div class="title">${p.name}</div>`).join('')}</div>
+          <div class="lw" data-l="titles">${P.map(p => `<div class="title">${p.motto}</div>`).join('')}</div>
           ${strip('fog')}
           ${strip('ground')}
           <div class="lw" data-l="products">${P.map(p => `<img class="prod" alt="" src="${p.img}">`).join('')}</div>
@@ -394,9 +411,8 @@
         let bg = '';
         if (img) bg = `url(${l.src}) 0 0 / auto ${sizeH}px repeat-x`;
         else if (this.tuneOn) bg = `linear-gradient(90deg,rgba(90,110,130,.35) 50%,rgba(90,110,130,.12) 50%) 0 0 / ${tile / 10}px 100% repeat-x`;
-        if (l.fill) bg = [bg, `linear-gradient(${l.fill},${l.fill}) 0 ${sizeH - 2}px / 100% 100% no-repeat`].filter(Boolean).join(',');
-        el.top = (l.y * H) + 'px'; el.height = (sizeH + (l.fill ? H * 0.5 : 0)) + 'px';
-        el.width = (W + tile * 3) + 'px'; el.background = bg;
+        el.top = (l.y * H) + 'px'; el.height = sizeH + 'px';
+        el.width = (W + tile * 3) + 'px'; el.background = bg; el.backgroundColor = 'transparent';
       }
 
       const pl = Ls.products, ph = pl.size * H;
@@ -404,7 +420,7 @@
 
       const tl = Ls.titles;
       this.titles.forEach((t, i) => {
-        t.style.fontSize = Math.min(W * 0.14, W * 0.96 / (PRODUCTS[i].name.length * 0.64)) * tl.size + 'px';
+        t.style.fontSize = Math.min(W * 0.14, W * 0.92 / (PRODUCTS[i].motto.length * 0.72)) * tl.size + 'px';
         t.style.top = (tl.y * H) + 'px';
       });
 
