@@ -9,7 +9,7 @@
       const sc = document.currentScript || [...document.scripts].reverse().find(x => /nord-scroll\.js/.test(x.src));
       if (sc && sc.src) return sc.src.replace(/\/nord-scroll\.js.*$/, '');
     } catch (e) {}
-    return 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@4.1';
+    return 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@4.2';
   })();
 
   // ───────── MASAÜSTÜ AYARLARI (> 820px) ─────────
@@ -63,8 +63,8 @@
     slopeDeg: 25,
     charX: 0.30,
     heroX: 0.76,
-    cardX: 0.52,
-    cardY: 0.95,
+    cardX: 0.51,
+    cardY: 0.20,
     cardWidth: 620,
     cardInDist: 0.14,
     cardOutDist: 0.55,
@@ -184,10 +184,11 @@
   .g{position:absolute;z-index:40;pointer-events:none}
   .gh{left:0;right:0;height:1px}
   .gv{top:0;bottom:0;width:1px}
-  .tune{position:absolute;top:8px;right:8px;bottom:8px;width:300px;z-index:60;display:flex;flex-direction:column;background:rgba(10,12,14,.93);color:#eaf0f3;font:11px/1.3 system-ui,sans-serif}
-  .tune.min{bottom:auto}
+  .tune{position:absolute;top:8px;right:8px;bottom:8px;width:300px;max-width:calc(100vw - 16px);z-index:60;display:flex;flex-direction:column;background:rgba(10,12,14,.93);color:#eaf0f3;font:11px/1.3 system-ui,sans-serif;border:1px solid #2f3a42}
+  .tune.min{bottom:auto;width:auto}
   .tune.min .tb{display:none}
-  .th{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;font-weight:700;letter-spacing:.14em}
+  .th{display:flex;justify-content:flex-start;align-items:center;gap:8px;padding:8px 10px;font-weight:700;letter-spacing:.12em}
+  .th button[data-act="min"]{min-width:26px;font-weight:700;font-size:13px;line-height:1;padding:4px 7px;flex-shrink:0}
   .tb{overflow:auto;padding:0 10px 12px}
   .tune h4{margin:14px 0 6px;font-size:10px;letter-spacing:.2em;color:#9fb7c6}
   .tune label{display:grid;grid-template-columns:86px 1fr 40px;gap:6px;align-items:center;margin:3px 0}
@@ -200,7 +201,7 @@
   .lh{display:flex;gap:4px;align-items:center;margin-bottom:4px}
   .lh b{flex:1;font-size:11px}
   .lh i{font-style:normal;color:#ff9d6e;font-size:9px}
-  @media (max-width:820px){ .tune{width:230px} }`;
+  @media (max-width:820px){ .tune{width:240px;left:auto;right:8px} .tune.min{width:auto} }`;
 
   class NordScroll extends HTMLElement {
     connectedCallback() {
@@ -586,7 +587,10 @@
         }
         if (!b) return;
         const a = b.dataset.act, id = b.dataset.l, o = CFG.order, i = o.indexOf(id);
-        if (a === 'min') root.classList.toggle('min');
+        if (a === 'min') {
+          const isMin = root.classList.toggle('min');
+          b.textContent = isMin ? '+' : '–';
+        }
         else if (a === 'modeDesk') { this.forceMob = false; this.resize(); this.renderTune(); }
         else if (a === 'modeMob') { this.forceMob = true; this.resize(); this.renderTune(); }
         else if (a === 'jump') { this.manualT = +b.dataset.v; this.vid.currentTime = this.manualT; this.tv = this.manualT; this.snap = true; this.renderTune(); }
@@ -612,7 +616,7 @@
     }
 
     renderTune() {
-      const m = this.isMob(), A = this.active();
+      const m = this.isMob(), A = this.active(), isMin = this.tuneRoot.classList.contains('min');
       const sl = (attrs, name, a, b, st, v) => `<label>${name}<input type="range" ${attrs} min="${a}" max="${b}" step="${st}" value="${v}"><output>${(+v).toFixed(2)}</output></label>`;
       const GC = [
         ['cardX', 'kart yatay x', 0, 1, 0.01, A.cardX],
@@ -664,7 +668,7 @@
         return `<div class="lc"><div class="lh"><input type="checkbox" data-vis="${id}" ${l.vis ? 'checked' : ''}><b>${l.label}</b>${miss}<button data-act="front" data-l="${id}">▲</button><button data-act="back" data-l="${id}">▼</button></div>${rows}</div>`;
       }).join('');
       this.tuneRoot.innerHTML = `
-        <div class="th">LAYOUT PANELİ (${m ? 'MOBİL' : 'MASAÜSTÜ'})<button data-act="min">–</button></div>
+        <div class="th"><button data-act="min">${isMin ? '+' : '–'}</button><span>LAYOUT (${m ? 'MOBİL' : 'MASAÜSTÜ'})</span></div>
         <div class="tb">
           <div class="row">
             <button data-act="modeDesk" class="${!m ? 'act' : ''}">MASAÜSTÜ AYARI</button>
