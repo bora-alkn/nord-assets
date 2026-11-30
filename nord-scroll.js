@@ -9,7 +9,7 @@
       const sc = document.currentScript || [...document.scripts].reverse().find(x => /nord-scroll\.js/.test(x.src));
       if (sc && sc.src) return sc.src.replace(/\/nord-scroll\.js.*$/, '');
     } catch (e) {}
-    return 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@2.9';
+    return 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@3.8';
   })();
 
   // ───────── MASAÜSTÜ AYARLARI (> 820px) ─────────
@@ -18,18 +18,20 @@
     theme: 'light',
     videoFeet: 0.94,
     slopeDeg: 16.3,
-    charX: 0.19,
+    charX: 0.26,
 
     // Kart Görseli, Zamanlama, Blur & Oval Buton Ayarları
-    cardX: 0.42,
-    cardY: 0.44,
-    cardWidth: 620,
+    cardX: 0.41,
+    cardY: 0.49,
+    cardWidth: 520,
     cardInDist: 0.08,
     cardOutDist: 0.5,
     cardFadeSec: 0.95,
     cardBlurPx: 30,
     cardShiftPx: 80,
-    btnGapTop: 26,
+    btnGapTop: 8,            // %3 karta yaklaştırılmış dikey boşluk (px)
+    btnOffsetX: 5,           // %5 sağa kaydırma (%)
+    btnScale: 0.65,          // %35 küçültme oranı
     btnRadius: 32,
 
     baseSpeed: 440,
@@ -45,11 +47,10 @@
     cropRight: 0.02,
     keyLo: 0.1, keyHi: 0.17, spill: 1,
     lateFrom: 24, lateLo: 0.065, lateHi: 0.155, lateSpill: 1,
-    order: ['far', 'titles', 'ground', 'fog', 'chars', 'products', 'front'],
+    order: ['far', 'ground', 'fog', 'chars', 'products', 'front'],
     layers: {
       far:      { type: 'strip',    label: 'Dağ / orman (en arka)', src: BASE + '/world/far.webp',    speed: 0.05, y: 0.08,  size: 0.275, opacity: 0.7, tilt: 1, lag: 0,    vis: true },
-      titles:   { type: 'titles',   label: 'Dev ürün başlığı',                                        speed: 0.35, y: 0.105, size: 1,     opacity: 1,   tilt: 0,          vis: true },
-      fog:      { type: 'strip',    label: 'Sis',                   src: BASE + '/world/fog.webp',    speed: 1,    y: 0.215, size: 0.195, opacity: 1,   tilt: 1, lag: 0,    vis: true },
+      fog:      { type: 'strip',    label: 'Sis',                   src: BASE + '/world/fog.webp',    speed: 1,    y: 0.27,  size: 0.195, opacity: 1,   tilt: 1, lag: 0,    vis: true },
       ground:   { type: 'strip',    label: 'Çimen zemin',           src: BASE + '/world/ground.webp', speed: 0.4,  y: 0.29,  size: 0.205, opacity: 1,   tilt: 1, lag: 0,    vis: true },
       products: { type: 'products', label: 'Ürün mockup',                                             speed: 0.55, y: 0.515, size: 0.39,  opacity: 1,   tilt: 1, lag: 0.02, vis: true },
       chars:    { type: 'chars',    label: 'Karakterler',                                                          y: 0.445, size: 0.46,  opacity: 1,   tilt: 0.85,       vis: true },
@@ -57,25 +58,25 @@
     }
   };
 
-  // ───────── MOBİL AYARLARI (<= 820px — GitHub'da ayrı klasör gerekmez, sadece konum/boyut) ─────────
+  // ───────── MOBİL AYARLARI (<= 820px) ─────────
   const MOB = {
-    slopeDeg: 14.0,
-    charX: 0.28,
+    slopeDeg: 20,
+    charX: 0.39,
     heroX: 0.76,
-    cardX: 0.50,        // mobilde 0.50 = yatay tam orta
-    cardY: 0.23,        // mobilde üst bölgede konumlanır
-    cardWidth: 310,     // mobilde kart görseli genişliği (px)
+    cardX: 0.50,
+    cardY: 0.82,
+    cardWidth: 480,
     cardInDist: 0.14,
     cardOutDist: 0.55,
-    btnGapTop: 14,
+    btnGapTop: 4,            // %3 karta yaklaştırılmış dikey boşluk (px)
+    btnOffsetX: 5,           // %5 sağa kaydırma (%)
     layers: {
-      far:      { y: 0.38, size: 0.18, opacity: 0.7, tilt: 1, vis: true },
-      titles:   { y: 0.06, size: 0.85, opacity: 1,   tilt: 0, vis: true },
-      fog:      { y: 0.48, size: 0.14, opacity: 1,   tilt: 1, vis: true },
-      ground:   { y: 0.54, size: 0.15, opacity: 1,   tilt: 1, vis: true },
-      products: { y: 0.72, size: 0.28, opacity: 1,   tilt: 1, vis: true },
-      chars:    { y: 0.68, size: 0.34, opacity: 1,   tilt: 0.85, vis: true },
-      front:    { y: 0.56, size: 0.18, opacity: 1,   tilt: 1, vis: true }
+      far:      { y: 0.26,  size: 0.35,  opacity: 0.7, tilt: 1,    vis: true },
+      fog:      { y: 0.515, size: 0.175, opacity: 1,   tilt: 1,    vis: true },
+      ground:   { y: 0.55,  size: 0.135, opacity: 1,   tilt: 1,    vis: true },
+      products: { y: 0.72,  size: 0.39,  opacity: 1,   tilt: 1,    vis: true },
+      chars:    { y: 0.68,  size: 0.34,  opacity: 1,   tilt: 0.85, vis: true },
+      front:    { y: 0.56,  size: 0.18,  opacity: 1,   tilt: 1,    vis: true }
     }
   };
 
@@ -83,15 +84,15 @@
   const DEF_MOB = JSON.stringify(MOB);
 
   const PRODUCTS = [
-    { id: 'whey',     name: 'ULTRA PURE WHEY',      motto: 'GÜÇLEN',  img: BASE + '/world/urun_whey.webp',    cardImg: BASE + '/world/whey_kart.webp', t: 5,  href: '/whey',    buyHref: '' },
-    { id: 'bcaa',     name: 'BCAA 4:1:1',           motto: 'KORU',    img: BASE + '/world/urun_bcaa.webp',    cardImg: BASE + '/world/bcaa_kart.webp', t: 13, href: '/bcaa',    buyHref: '' },
-    { id: 'creatine', name: 'CREATINE MONOHYDRATE', motto: 'ZORLA',   img: BASE + '/world/urun_kreatin.webp', cardImg: BASE + '/world/krea_kart.webp', t: 21, href: '/kreatin', buyHref: '' },
-    { id: 'eaa',      name: 'EAA ALL9',             motto: 'YENİLEN', img: BASE + '/world/urun_eaa.webp',     cardImg: BASE + '/world/eaa_kart.webp',  t: 28, href: '/eaa',     buyHref: '' }
+    { id: 'whey',     name: 'ULTRA PURE WHEY',      img: BASE + '/world/urun_whey.webp',    cardImg: BASE + '/world/whey_kart.webp', t: 5,  href: '/whey',    buyHref: '' },
+    { id: 'bcaa',     name: 'BCAA 4:1:1',           img: BASE + '/world/urun_bcaa.webp',    cardImg: BASE + '/world/bcaa_kart.webp', t: 13, href: '/bcaa',    buyHref: '' },
+    { id: 'creatine', name: 'CREATINE MONOHYDRATE', img: BASE + '/world/urun_kreatin.webp', cardImg: BASE + '/world/krea_kart.webp', t: 21, href: '/kreatin', buyHref: '' },
+    { id: 'eaa',      name: 'EAA ALL9',             img: BASE + '/world/urun_eaa.webp',     cardImg: BASE + '/world/eaa_kart.webp',  t: 28, href: '/eaa',     buyHref: '' }
   ];
 
   const D = CFG.video.duration;
   const STRIPS = ['far', 'fog', 'ground', 'front'];
-  const MOVERS = ['far', 'fog', 'ground', 'front', 'products', 'titles'];
+  const MOVERS = ['far', 'fog', 'ground', 'front', 'products'];
   const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
 
   const STEP = 1 / 30, N = Math.ceil(D / STEP), POS = new Float32Array(N + 1);
@@ -111,35 +112,25 @@
   };
 
   const CSS = `
-  @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@800;900&display=swap');
   :host{display:block;position:relative;z-index:0;width:100%;height:100%;overflow:hidden;background:transparent}
   *{box-sizing:border-box}
   .stage{--bg:transparent;--fg:#10161b;--acc:#58707f;--sub:#33414b;--stroke:rgba(16,22,27,.26);--b1:#10161b;--b1t:#fff;--veil:none;
-    --card-fade:.95s;--card-blur:30px;--card-shift:80px;--btn-gap:26px;--btn-rad:32px;--card-w:620px;
+    --card-fade:.95s;--card-blur:30px;--card-shift:80px;--btn-gap:8px;--btn-off-x:5%;--btn-scale:.65;--btn-rad:32px;--card-w:520px;
     position:absolute;inset:0;overflow:hidden;background:transparent;color:var(--fg);font-family:'Helvetica Neue',Helvetica,Arial,sans-serif}
   .stage[data-theme=dark]{--bg:transparent;--fg:#eaf0f3;--acc:#9fb7c6;--sub:#c3d0d8;--stroke:rgba(234,240,243,.38);--b1:#eaf0f3;--b1t:#0b0f12;--veil:none}
   .scene{position:absolute;inset:0;background:transparent;will-change:filter,opacity}
   .lw{position:absolute;inset:0;pointer-events:none;background:transparent}
   .strip{position:absolute;left:0;will-change:transform;background-color:transparent}
 
-  .title{
-    position:absolute;left:50%;white-space:nowrap;
-    font-family:'Cinzel','Norse','Skranji','Futura','Arial Black',sans-serif;
-    font-weight:900;letter-spacing:.14em;line-height:.92;text-transform:uppercase;
-    color:#ffffff;-webkit-text-stroke:0px transparent;
-    text-shadow:0 8px 34px rgba(10,16,22,.22);
-    opacity:0;will-change:transform,opacity;
-  }
-
   .prod{position:absolute;left:50%;width:auto;will-change:transform;pointer-events:auto;cursor:pointer}
   .shadow{position:absolute;left:50%;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(0,0,0,.4),rgba(0,0,0,0))}
   .cv{position:absolute;left:50%;transform:translateX(-50%);background:transparent}
   .veil{position:absolute;inset:0;pointer-events:none;background:var(--veil)}
 
-  /* ── Kart Görseli & Altındaki Oval Butonlar ── */
+  /* ── Kart Görseli & %35 Küçültülmüş, %5 Sağa Kaydırılmış Oval Butonlar ── */
   .cards{position:absolute;inset:0;pointer-events:none}
   .card{
-    position:absolute;left:42%;top:44%;
+    position:absolute;left:41%;top:49%;
     width:min(var(--card-w), 88vw);
     display:flex;flex-direction:column;align-items:flex-start;
     transform:translate3d(calc(-1 * var(--card-shift)), -50%, 0) scale(.97);
@@ -152,7 +143,6 @@
   }
   .card.on{opacity:1;transform:translate3d(0, -50%, 0) scale(1);filter:blur(0px);pointer-events:auto}
 
-  /* Mobil modda kart yatay merkezlenir */
   .stage.mob .card{
     align-items:center;
     transform:translate3d(-50%, calc(-50% - var(--card-shift) * .5), 0) scale(.97);
@@ -161,14 +151,25 @@
     transform:translate3d(-50%, -50%, 0) scale(1);
   }
   .stage.mob .btns{justify-content:center}
-  .stage.mob .card button{padding:11px 18px;font-size:10px;letter-spacing:.15em}
 
   .card-img{width:100%;height:auto;display:block;user-select:none;pointer-events:none}
-  .btns{display:flex;gap:10px;margin-top:var(--btn-gap);flex-wrap:wrap}
+  .btns{
+    display:flex;
+    gap:calc(12px * var(--btn-scale));
+    margin-top:var(--btn-gap);
+    margin-left:var(--btn-off-x);
+    flex-wrap:wrap;
+  }
   .card button{
-    font-family:inherit;font-size:11px;font-weight:700;letter-spacing:.2em;
-    padding:14px 26px;border-radius:var(--btn-rad);cursor:pointer;
-    border:1px solid var(--fg);transition:background .25s ease, color .25s ease, transform .2s ease;
+    font-family:inherit;
+    font-size:calc(11px * var(--btn-scale));
+    font-weight:700;
+    letter-spacing:.18em;
+    padding:calc(14px * var(--btn-scale)) calc(26px * var(--btn-scale));
+    border-radius:var(--btn-rad);
+    cursor:pointer;
+    border:1px solid var(--fg);
+    transition:background .25s ease, color .25s ease, transform .2s ease;
   }
   .card button:active{transform:scale(.97)}
   .b1{background:var(--b1);color:var(--b1t)}
@@ -213,7 +214,6 @@
       removeEventListener('resize', this.onResize);
     }
 
-    // Aktif profil: ekran <= 820px ise veya panelden Mobil Önizleme seçildiyse MOB, değilse CFG
     isMob() {
       if (this.forceMob != null) return this.forceMob;
       return (this.clientWidth || innerWidth) <= 820;
@@ -230,7 +230,8 @@
         cardWidth: m ? MOB.cardWidth : CFG.cardWidth,
         cardInDist: m ? MOB.cardInDist : CFG.cardInDist,
         cardOutDist: m ? MOB.cardOutDist : CFG.cardOutDist,
-        btnGapTop: m ? MOB.btnGapTop : CFG.btnGapTop
+        btnGapTop: m ? MOB.btnGapTop : CFG.btnGapTop,
+        btnOffsetX: m ? MOB.btnOffsetX : CFG.btnOffsetX
       };
     }
     layerCfg(id) {
@@ -247,7 +248,6 @@
       <div class="stage" data-theme="${CFG.theme}">
         <div class="scene">
           ${strip('far')}
-          <div class="lw" data-l="titles">${P.map(p => `<div class="title">${p.motto}</div>`).join('')}</div>
           ${strip('fog')}
           ${strip('ground')}
           <div class="lw" data-l="products">${P.map(p => `<img class="prod" alt="" src="${p.img}">`).join('')}</div>
@@ -270,7 +270,7 @@
       const q = (s) => r.querySelector(s), qa = (s) => [...r.querySelectorAll(s)];
       this.stage = q('.stage'); this.scene = q('.scene'); this.cv = q('.cv'); this.shadow = q('.shadow');
       this.loader = q('.loader');
-      this.titles = qa('.title'); this.prods = qa('.prod'); this.cards = qa('.card');
+      this.prods = qa('.prod'); this.cards = qa('.card');
       this.lw = {}; this.strip = {}; this.imgs = {}; this.tile = {}; this.cur = {};
       CFG.order.forEach((id) => { this.lw[id] = q(`.lw[data-l="${id}"]`); });
       STRIPS.forEach((id) => { this.strip[id] = this.lw[id].querySelector('.strip'); });
@@ -415,6 +415,8 @@
       st.setProperty('--card-blur', CFG.cardBlurPx + 'px');
       st.setProperty('--card-shift', CFG.cardShiftPx + 'px');
       st.setProperty('--btn-gap', A.btnGapTop + 'px');
+      st.setProperty('--btn-off-x', A.btnOffsetX + '%');
+      st.setProperty('--btn-scale', CFG.btnScale);
       st.setProperty('--btn-rad', CFG.btnRadius + 'px');
 
       CFG.order.forEach((id, i) => {
@@ -437,12 +439,6 @@
 
       const pl = this.layerCfg('products'), ph = pl.size * H;
       this.prods.forEach(p => { p.style.height = ph + 'px'; p.style.top = (pl.y * H - ph) + 'px'; });
-
-      const tl = this.layerCfg('titles');
-      this.titles.forEach((t, i) => {
-        t.style.fontSize = Math.min(W * 0.14, W * 0.92 / (PRODUCTS[i].motto.length * 0.72)) * tl.size + 'px';
-        t.style.top = (tl.y * H) + 'px';
-      });
 
       const ch = chL.size * H;
       Object.assign(this.cv.style, { left: cx + 'px', height: ch + 'px', top: (chL.y * H - CFG.videoFeet * ch) + 'px' });
@@ -508,15 +504,11 @@
 
       const hx = (A.heroX - 0.5) * W;
       const pSpd = this.layerCfg('products').speed;
-      const tSpd = this.layerCfg('titles').speed;
       const dxP = PRODUCTS.map(p => pos(p.t) * s * pSpd - this.cur.products);
       if (changed) {
         for (const id of STRIPS) this.strip[id].style.transform = `translate3d(${-(this.cur[id] % this.tile[id])}px,0,0)`;
         PRODUCTS.forEach((p, i) => {
           this.prods[i].style.transform = `translate3d(${hx + dxP[i]}px,0,0) translateX(-50%)`;
-          const pr = 1 - Math.min(Math.abs(dxP[i]) / (W * 0.8), 1);
-          this.titles[i].style.opacity = (pr * pr * (3 - 2 * pr)) * 0.95;
-          this.titles[i].style.transform = `translate(calc(-50% + ${pos(p.t) * s * tSpd - this.cur.titles}px),0)`;
         });
       }
 
@@ -565,7 +557,7 @@
           this.manualT = +t.value; this.vid.currentTime = this.manualT; this.tv = this.manualT; this.snap = true;
         } else if (d.g) {
           const val = +t.value;
-          const mobKeys = ['slopeDeg', 'charX', 'heroX', 'cardX', 'cardY', 'cardWidth', 'cardInDist', 'cardOutDist', 'btnGapTop'];
+          const mobKeys = ['slopeDeg', 'charX', 'heroX', 'cardX', 'cardY', 'cardWidth', 'cardInDist', 'cardOutDist', 'btnGapTop', 'btnOffsetX'];
           if (m && mobKeys.includes(d.g)) MOB[d.g] = val;
           else CFG[d.g] = val;
           this.lastDrawn = -1;
@@ -619,18 +611,20 @@
       const sl = (attrs, name, a, b, st, v) => `<label>${name}<input type="range" ${attrs} min="${a}" max="${b}" step="${st}" value="${v}"><output>${(+v).toFixed(2)}</output></label>`;
       const GC = [
         ['cardX', 'kart yatay x', 0, 1, 0.01, A.cardX],
-        ['cardY', 'kart dikey y', 0.1, 0.9, 0.01, A.cardY],
+        ['cardY', 'kart dikey y', 0.1, 0.95, 0.01, A.cardY],
         ['cardWidth', 'kart genişlik', 180, 620, 10, A.cardWidth],
         ['cardInDist', 'belirme eşiği', 0.03, 0.4, 0.01, A.cardInDist],
         ['cardOutDist', 'kaybolma eşiği', 0.08, 0.7, 0.01, A.cardOutDist],
         ['cardFadeSec', 'geçiş süresi', 0.1, 1.5, 0.05, CFG.cardFadeSec],
         ['cardBlurPx', 'kart blur px', 0, 30, 1, CFG.cardBlurPx],
         ['cardShiftPx', 'kayma mesafe', 0, 80, 2, CFG.cardShiftPx],
-        ['btnGapTop', 'buton boşluk', 4, 48, 2, A.btnGapTop],
+        ['btnGapTop', 'buton boşluk', -20, 48, 2, A.btnGapTop],
+        ['btnOffsetX', 'buton sağa %', -20, 40, 1, A.btnOffsetX],
+        ['btnScale', 'buton ölçek', 0.4, 1.2, 0.05, CFG.btnScale],
         ['btnRadius', 'buton ovallik', 0, 999, 2, CFG.btnRadius]
       ];
       const GF = [
-        ['slopeDeg', 'eğim °', 0, 20, 0.1, A.slopeDeg],
+        ['slopeDeg', 'eğim °', 0, 22, 0.1, A.slopeDeg],
         ['charX', 'karakter x', 0.1, 0.7, 0.01, A.charX],
         ['heroX', 'ürün durağı', 0.4, 0.9, 0.01, A.heroX],
         ['baseSpeed', 'dünya hızı', 150, 900, 10, CFG.baseSpeed],
@@ -655,10 +649,9 @@
       const F = {
         strip: ['speed', 'y', 'size', 'opacity', 'tilt', 'lag'],
         products: ['speed', 'y', 'size', 'opacity', 'tilt', 'lag'],
-        titles: ['speed', 'y', 'size', 'opacity'],
         chars: ['y', 'size', 'opacity', 'tilt']
       };
-      const NAME = { products: { y: 'taban y', size: 'boy' }, chars: { y: 'ayak y', size: 'boyut' }, titles: { speed: 'paralaks' } };
+      const NAME = { products: { y: 'taban y', size: 'boy' }, chars: { y: 'ayak y', size: 'boyut' } };
       const layers = [...CFG.order].reverse().map((id) => {
         const l = this.layerCfg(id);
         const miss = l.type === 'strip' && !this.imgs[id] ? '<i>görsel yok</i>' : '';
