@@ -9,7 +9,7 @@
       const sc = document.currentScript || [...document.scripts].reverse().find(x => /nord-scroll\.js/.test(x.src));
       if (sc && sc.src) return sc.src.replace(/\/nord-scroll\.js.*$/, '');
     } catch (e) {}
-    return 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@4.0';
+    return 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@4.1';
   })();
 
   // ───────── MASAÜSTÜ AYARLARI (> 820px) ─────────
@@ -61,10 +61,10 @@
   // ───────── MOBİL AYARLARI (<= 820px) ─────────
   const MOB = {
     slopeDeg: 25,
-    charX: 0.57,
+    charX: 0.30,
     heroX: 0.76,
-    cardX: 0.50,
-    cardY: 0.82,
+    cardX: 0.52,
+    cardY: 0.95,
     cardWidth: 620,
     cardInDist: 0.14,
     cardOutDist: 0.55,
@@ -74,7 +74,7 @@
       far:      { y: 0.17,  size: 0.505, opacity: 0.7, tilt: 1,    vis: true },
       fog:      { y: 0.455, size: 0.415, opacity: 1,   tilt: 1,    vis: true },
       ground:   { y: 0.555, size: 0.185, opacity: 1,   tilt: 1,    vis: true },
-      products: { y: 0.72,  size: 0.345, opacity: 1,   tilt: 1,    vis: true },
+      products: { y: 0.765, size: 0.345, opacity: 1,   tilt: 1,    vis: true },
       chars:    { y: 0.68,  size: 0.36,  opacity: 1,   tilt: 0.85, vis: true },
       front:    { y: 0.565, size: 0.265, opacity: 1,   tilt: 1,    vis: true }
     }
@@ -123,6 +123,7 @@
   .strip{position:absolute;left:0;will-change:transform;background-color:transparent}
 
   .prod{position:absolute;left:50%;width:auto;will-change:transform;pointer-events:auto;cursor:pointer}
+  .stage.mob .prod{pointer-events:none;cursor:default}
   .shadow{position:absolute;left:50%;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(0,0,0,.4),rgba(0,0,0,0))}
   .cv{position:absolute;left:50%;transform:translateX(-50%);background:transparent}
   .veil{position:absolute;inset:0;pointer-events:none;background:var(--veil)}
@@ -277,7 +278,11 @@
       MOVERS.forEach((id) => { this.cur[id] = 0; });
 
       r.addEventListener('click', (e) => {
-        if (e.target.classList && e.target.classList.contains('prod')) { location.href = PRODUCTS[this.prods.indexOf(e.target)].href; return; }
+        if (e.target.classList && e.target.classList.contains('prod')) {
+          if (this.isMob()) return;
+          location.href = PRODUCTS[this.prods.indexOf(e.target)].href;
+          return;
+        }
         const b = e.target.closest && e.target.closest('.card button');
         if (!b) return;
         const p = PRODUCTS[+b.dataset.i];
@@ -611,7 +616,7 @@
       const sl = (attrs, name, a, b, st, v) => `<label>${name}<input type="range" ${attrs} min="${a}" max="${b}" step="${st}" value="${v}"><output>${(+v).toFixed(2)}</output></label>`;
       const GC = [
         ['cardX', 'kart yatay x', 0, 1, 0.01, A.cardX],
-        ['cardY', 'kart dikey y', 0.1, 0.95, 0.01, A.cardY],
+        ['cardY', 'kart dikey y', 0.1, 0.98, 0.01, A.cardY],
         ['cardWidth', 'kart genişlik', 180, 620, 10, A.cardWidth],
         ['cardInDist', 'belirme eşiği', 0.03, 0.4, 0.01, A.cardInDist],
         ['cardOutDist', 'kaybolma eşiği', 0.08, 0.7, 0.01, A.cardOutDist],
