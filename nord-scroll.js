@@ -61,10 +61,10 @@
 
   // GitHub'a yüklenen kart görselleri (whey_kart.webp, bcaa_kart.webp, krea_kart.webp, eaa_kart.webp)
   const PRODUCTS = [
-    { id: 'whey',     name: 'ULTRA PURE WHEY',      img: BASE + '/world/urun_whey.webp',    cardImg: BASE + '/whey_kart.webp', t: 5,  href: '/whey',    buyHref: '' },
-    { id: 'bcaa',     name: 'BCAA 4:1:1',           img: BASE + '/world/urun_bcaa.webp',    cardImg: BASE + '/bcaa_kart.webp', t: 13, href: '/bcaa',    buyHref: '' },
-    { id: 'creatine', name: 'CREATINE MONOHYDRATE', img: BASE + '/world/urun_kreatin.webp', cardImg: BASE + '/krea_kart.webp', t: 21, href: '/kreatin', buyHref: '' },
-    { id: 'eaa',      name: 'EAA ALL9',             img: BASE + '/world/urun_eaa.webp',     cardImg: BASE + '/eaa_kart.webp',  t: 28, href: '/eaa',     buyHref: '' }
+    { id: 'whey',     name: 'ULTRA PURE WHEY',      img: BASE + '/world/urun_whey.webp',    cardImg: BASE + '/world/whey_kart.webp', t: 5,  href: '/whey',    buyHref: '' },
+    { id: 'bcaa',     name: 'BCAA 4:1:1',           img: BASE + '/world/urun_bcaa.webp',    cardImg: BASE + '/world/bcaa_kart.webp', t: 13, href: '/bcaa',    buyHref: '' },
+    { id: 'creatine', name: 'CREATINE MONOHYDRATE', img: BASE + '/world/urun_kreatin.webp', cardImg: BASE + '/world/krea_kart.webp', t: 21, href: '/kreatin', buyHref: '' },
+    { id: 'eaa',      name: 'EAA ALL9',             img: BASE + '/world/urun_eaa.webp',     cardImg: BASE + '/world/eaa_kart.webp',  t: 28, href: '/eaa',     buyHref: '' }
   ];
   // "Sepete ekle" → 'nord-cart' olayı gönderir (Velo: $w('#nordScroll').on('nord-cart', e => e.detail.id)). buyHref doluysa o sayfaya da gider.
 
