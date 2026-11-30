@@ -9,7 +9,7 @@
       const sc = document.currentScript || [...document.scripts].reverse().find(x => /nord-scroll\.js/.test(x.src));
       if (sc && sc.src) return sc.src.replace(/\/nord-scroll\.js.*$/, '');
     } catch (e) {}
-    return 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@3.8';
+    return 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@3.9';
   })();
 
   // ───────── MASAÜSTÜ AYARLARI (> 820px) ─────────
@@ -29,9 +29,9 @@
     cardFadeSec: 0.95,
     cardBlurPx: 30,
     cardShiftPx: 80,
-    btnGapTop: 8,            // %3 karta yaklaştırılmış dikey boşluk (px)
-    btnOffsetX: 5,           // %5 sağa kaydırma (%)
-    btnScale: 0.65,          // %35 küçültme oranı
+    btnGapTop: 8,
+    btnOffsetX: 5,
+    btnScale: 0.65,
     btnRadius: 32,
 
     baseSpeed: 440,
@@ -47,9 +47,9 @@
     cropRight: 0.02,
     keyLo: 0.1, keyHi: 0.17, spill: 1,
     lateFrom: 24, lateLo: 0.065, lateHi: 0.155, lateSpill: 1,
-    order: ['far', 'ground', 'fog', 'chars', 'products', 'front'],
+    order: ['far', 'ground', 'chars', 'fog', 'products', 'front'],
     layers: {
-      far:      { type: 'strip',    label: 'Dağ / orman (en arka)', src: BASE + '/world/far.webp',    speed: 0.05, y: 0.08,  size: 0.275, opacity: 0.7, tilt: 1, lag: 0,    vis: true },
+      far:      { type: 'strip',    label: 'Dağ / orman (en arka)', src: BASE + '/world/far.webp',    speed: 0,    y: 0.08,  size: 0.275, opacity: 0.7, tilt: 1, lag: 0,    vis: true },
       fog:      { type: 'strip',    label: 'Sis',                   src: BASE + '/world/fog.webp',    speed: 1,    y: 0.27,  size: 0.195, opacity: 1,   tilt: 1, lag: 0,    vis: true },
       ground:   { type: 'strip',    label: 'Çimen zemin',           src: BASE + '/world/ground.webp', speed: 0.4,  y: 0.29,  size: 0.205, opacity: 1,   tilt: 1, lag: 0,    vis: true },
       products: { type: 'products', label: 'Ürün mockup',                                             speed: 0.55, y: 0.515, size: 0.39,  opacity: 1,   tilt: 1, lag: 0.02, vis: true },
@@ -60,23 +60,23 @@
 
   // ───────── MOBİL AYARLARI (<= 820px) ─────────
   const MOB = {
-    slopeDeg: 20,
+    slopeDeg: 22,
     charX: 0.39,
     heroX: 0.76,
     cardX: 0.50,
     cardY: 0.82,
-    cardWidth: 480,
+    cardWidth: 620,
     cardInDist: 0.14,
     cardOutDist: 0.55,
-    btnGapTop: 4,            // %3 karta yaklaştırılmış dikey boşluk (px)
-    btnOffsetX: 5,           // %5 sağa kaydırma (%)
+    btnGapTop: 4,
+    btnOffsetX: 5,
     layers: {
-      far:      { y: 0.26,  size: 0.35,  opacity: 0.7, tilt: 1,    vis: true },
-      fog:      { y: 0.515, size: 0.175, opacity: 1,   tilt: 1,    vis: true },
-      ground:   { y: 0.55,  size: 0.135, opacity: 1,   tilt: 1,    vis: true },
-      products: { y: 0.72,  size: 0.39,  opacity: 1,   tilt: 1,    vis: true },
-      chars:    { y: 0.68,  size: 0.34,  opacity: 1,   tilt: 0.85, vis: true },
-      front:    { y: 0.56,  size: 0.18,  opacity: 1,   tilt: 1,    vis: true }
+      far:      { y: 0.17,  size: 0.505, opacity: 0.7, tilt: 1,    vis: true },
+      fog:      { y: 0.535, size: 0.175, opacity: 1,   tilt: 1,    vis: true },
+      ground:   { y: 0.555, size: 0.185, opacity: 1,   tilt: 1,    vis: true },
+      products: { y: 0.72,  size: 0.345, opacity: 1,   tilt: 1,    vis: true },
+      chars:    { y: 0.68,  size: 0.415, opacity: 1,   tilt: 0.85, vis: true },
+      front:    { y: 0.565, size: 0.265, opacity: 1,   tilt: 1,    vis: true }
     }
   };
 
@@ -624,7 +624,7 @@
         ['btnRadius', 'buton ovallik', 0, 999, 2, CFG.btnRadius]
       ];
       const GF = [
-        ['slopeDeg', 'eğim °', 0, 22, 0.1, A.slopeDeg],
+        ['slopeDeg', 'eğim °', 0, 25, 0.1, A.slopeDeg],
         ['charX', 'karakter x', 0.1, 0.7, 0.01, A.charX],
         ['heroX', 'ürün durağı', 0.4, 0.9, 0.01, A.heroX],
         ['baseSpeed', 'dünya hızı', 150, 900, 10, CFG.baseSpeed],
