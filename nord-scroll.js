@@ -9,7 +9,7 @@
       const sc = document.currentScript || [...document.scripts].reverse().find(x => /nord-scroll\.js/.test(x.src));
       if (sc && sc.src) return sc.src.replace(/\/nord-scroll\.js.*$/, '');
     } catch (e) {}
-    return 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@4.2';
+    return 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@4.3';
   })();
 
   // ───────── MASAÜSTÜ AYARLARI (> 820px) ─────────
@@ -26,9 +26,9 @@
     cardWidth: 550,
     cardInDist: 0.08,
     cardOutDist: 0.5,
-    cardFadeSec: 0.95,
-    cardBlurPx: 30,
-    cardShiftPx: 80,
+    cardFadeSec: 1.5,
+    cardBlurPx: 21,
+    cardShiftPx: 0,
     btnGapTop: 8,
     btnOffsetX: 32,
     btnScale: 0.65,
@@ -37,7 +37,7 @@
     baseSpeed: 440,
     speedKeys: [[0, 1], [8, 1], [10, 1.7], [16, 1.7], [18, 0.55], [24, 0.55], [27, 1], [32, 1]],
     heroX: 0.72,
-    holdEnd: 0.7,
+    holdEnd: 0.55,
     upWalks: false,
     boost: 1,
     attack: 0.25,
@@ -58,17 +58,18 @@
     }
   };
 
-  // ───────── MOBİL AYARLARI (<= 820px) ─────────
+  // ───────── MOBİL AYARLARI (<= 820px — Ekran görüntüsünden işlenen güncel değerler) ─────────
   const MOB = {
-    slopeDeg: 25,
-    charX: 0.30,
+    slopeDeg: 16.8,
+    charX: 0.47,
     heroX: 0.76,
-    cardX: 0.51,
-    cardY: 0.20,
+    holdEnd: 0.55,
+    cardX: 0.55,
+    cardY: 0.16,
     cardWidth: 620,
     cardInDist: 0.14,
-    cardOutDist: 0.55,
-    btnGapTop: 4,
+    cardOutDist: 0.64,
+    btnGapTop: 2,
     btnOffsetX: -4,
     layers: {
       far:      { y: 0.17,  size: 0.505, opacity: 0.7, tilt: 1,    vis: true },
@@ -115,7 +116,7 @@
   :host{display:block;position:relative;z-index:0;width:100%;height:100%;overflow:hidden;background:transparent}
   *{box-sizing:border-box}
   .stage{--bg:transparent;--fg:#10161b;--acc:#58707f;--sub:#33414b;--stroke:rgba(16,22,27,.26);--b1:#10161b;--b1t:#fff;--veil:none;
-    --card-fade:.95s;--card-blur:30px;--card-shift:80px;--btn-gap:8px;--btn-off-x:32%;--btn-scale:.65;--btn-rad:32px;--card-w:550px;
+    --card-fade:1.5s;--card-blur:21px;--card-shift:0px;--btn-gap:8px;--btn-off-x:32%;--btn-scale:.65;--btn-rad:32px;--card-w:550px;
     position:absolute;inset:0;overflow:hidden;background:transparent;color:var(--fg);font-family:'Helvetica Neue',Helvetica,Arial,sans-serif}
   .stage[data-theme=dark]{--bg:transparent;--fg:#eaf0f3;--acc:#9fb7c6;--sub:#c3d0d8;--stroke:rgba(234,240,243,.38);--b1:#eaf0f3;--b1t:#0b0f12;--veil:none}
   .scene{position:absolute;inset:0;background:transparent;will-change:filter,opacity}
@@ -227,6 +228,7 @@
         slopeDeg: m ? MOB.slopeDeg : CFG.slopeDeg,
         charX: m ? MOB.charX : CFG.charX,
         heroX: m ? MOB.heroX : CFG.heroX,
+        holdEnd: m ? MOB.holdEnd : CFG.holdEnd,
         cardX: m ? MOB.cardX : CFG.cardX,
         cardY: m ? MOB.cardY : CFG.cardY,
         cardWidth: m ? MOB.cardWidth : CFG.cardWidth,
@@ -312,7 +314,7 @@
       Promise.race([Promise.all([imgsReady, vidReady]), timeout]).then(() => {
         this.resize();
         const p0 = this.progress().p;
-        this.V = Math.min(D, p0 / CFG.holdEnd * D);
+        this.V = Math.min(D, p0 / this.active().holdEnd * D);
         try { this.vid.currentTime = this.V; } catch (e) {}
         this.tv = this.V; this.lastP = p0; this.snap = true;
         if (this.tuneOn) this.renderTune();
@@ -473,7 +475,7 @@
         if (prog >= 0.995) this.leftEnd = true;
         if ((this.completed || this.leftEnd) && prog < 0.03) this.restart();
         else if (!this.completed && (dpx > 1.5 || (CFG.upWalks && dpx < -1.5))) {
-          this.V = Math.min(D, this.V + Math.abs(dprog) / Math.max(CFG.holdEnd, 0.2) * D * CFG.boost, vid.currentTime + CFG.backlog);
+          this.V = Math.min(D, this.V + Math.abs(dprog) / Math.max(A.holdEnd, 0.2) * D * CFG.boost, vid.currentTime + CFG.backlog);
         }
       }
       const waiting = this.completed && prog >= 0.03;
@@ -563,7 +565,7 @@
           this.manualT = +t.value; this.vid.currentTime = this.manualT; this.tv = this.manualT; this.snap = true;
         } else if (d.g) {
           const val = +t.value;
-          const mobKeys = ['slopeDeg', 'charX', 'heroX', 'cardX', 'cardY', 'cardWidth', 'cardInDist', 'cardOutDist', 'btnGapTop', 'btnOffsetX'];
+          const mobKeys = ['slopeDeg', 'charX', 'heroX', 'holdEnd', 'cardX', 'cardY', 'cardWidth', 'cardInDist', 'cardOutDist', 'btnGapTop', 'btnOffsetX'];
           if (m && mobKeys.includes(d.g)) MOB[d.g] = val;
           else CFG[d.g] = val;
           this.lastDrawn = -1;
@@ -637,7 +639,7 @@
         ['charX', 'karakter x', 0.1, 0.7, 0.01, A.charX],
         ['heroX', 'ürün durağı', 0.4, 0.9, 0.01, A.heroX],
         ['baseSpeed', 'dünya hızı', 150, 900, 10, CFG.baseSpeed],
-        ['holdEnd', 'bitiş noktası', 0.4, 0.95, 0.01, CFG.holdEnd],
+        ['holdEnd', 'bitiş noktası', 0.4, 0.95, 0.01, A.holdEnd],
         ['boost', 'scroll gücü', 0.5, 3, 0.05, CFG.boost],
         ['attack', 'kalkış sn', 0.05, 1, 0.05, CFG.attack],
         ['release', 'duruş sn', 0.2, 2, 0.05, CFG.release],
@@ -668,7 +670,7 @@
         return `<div class="lc"><div class="lh"><input type="checkbox" data-vis="${id}" ${l.vis ? 'checked' : ''}><b>${l.label}</b>${miss}<button data-act="front" data-l="${id}">▲</button><button data-act="back" data-l="${id}">▼</button></div>${rows}</div>`;
       }).join('');
       this.tuneRoot.innerHTML = `
-        <div class="th"><button data-act="min">${isMin ? '+' : '–'}</button><span>LAYOUT (${m ? 'MOBİL' : 'MASAÜSTÜ'})</span></div>
+        <div class="th"><button data-act="min">${isMin ? '+' : '–'}</button><span>LAYOUT (${m ? 'MOBİL' : 'MASAÜSTÜ'})</span><button data-act="copy">KOPYALA</button></div>
         <div class="tb">
           <div class="row">
             <button data-act="modeDesk" class="${!m ? 'act' : ''}">MASAÜSTÜ AYARI</button>
