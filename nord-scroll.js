@@ -22,16 +22,16 @@
     charX: 0.19,             // karakterlerin yatay konumu (ekran genişliği oranı, 0.5 = tam orta)
 
     // ── Kart Görseli, Zamanlama, Blur & Oval Buton Ayarları ──
-    cardX: 0.14,             // kartın sol kenarı (ekran genişliği oranı, 0.0 - 0.7)
-    cardY: 0.50,             // kartın dikey ortası (ekran yüksekliği oranı, 0.1 - 0.9)
-    cardWidth: 380,          // masaüstünde kart görseli genişliği (px)
+    cardX: 0.52,             // kartın sol kenarı (ekran genişliği oranı, 0.0 - 0.7)
+    cardY: 0.37,             // kartın dikey ortası (ekran yüksekliği oranı, 0.1 - 0.9)
+    cardWidth: 620,          // masaüstünde kart görseli genişliği (px)
     cardInDist: 0.12,        // ürün durağa ne kadar yaklaşınca kart belirsin (ekran genişliği oranı)
-    cardOutDist: 0.20,       // ürün duraktan ne kadar uzaklaşınca kart kaybolsun (ekran genişliği oranı)
-    cardFadeSec: 0.45,       // kart belirme / kaybolma geçiş süresi (sn)
-    cardBlurPx: 14,          // kart belirirken/kaybolurken uygulanacak başlangıç/bitiş blur şiddeti (px)
-    cardShiftPx: 24,         // kart belirirken/kaybolurken dikey/yatay kayma mesafesi (px)
-    btnGapTop: 18,           // kart görseli ile altındaki butonlar arasındaki boşluk (px)
-    btnRadius: 999,          // buton köşe ovalliği (px) — 999 = tam oval (pill), 24 = yumuşak oval
+    cardOutDist: 0.5,        // ürün duraktan ne kadar uzaklaşınca kart kaybolsun (ekran genişliği oranı)
+    cardFadeSec: 0.95,       // kart belirme / kaybolma geçiş süresi (sn)
+    cardBlurPx: 30,          // kart belirirken/kaybolurken uygulanacak başlangıç/bitiş blur şiddeti (px)
+    cardShiftPx: 80,         // kart belirirken/kaybolurken dikey/yatay kayma mesafesi (px)
+    btnGapTop: 26,           // kart görseli ile altındaki butonlar arasındaki boşluk (px)
+    btnRadius: 32,           // buton köşe ovalliği (px)
 
     baseSpeed: 440,          // dünya hızı px/sn (1080p) → ayaklar kayıyorsa ayarla
     speedKeys: [[0, 1], [8, 1], [10, 1.7], [16, 1.7], [18, 0.55], [24, 0.55], [27, 1], [32, 1]], // [sn, hız çarpanı] klip 1-4
@@ -49,7 +49,7 @@
     order: ['far', 'titles', 'ground', 'fog', 'chars', 'products', 'front'],   // arkadan öne
     layers: {
       far:      { type: 'strip',    label: 'Dağ / orman (en arka)', src: BASE + '/world/far.webp',    speed: 0.05, y: 0.08,  size: 0.275, opacity: 0.7, tilt: 1, lag: 0,    vis: true },
-      titles:   { type: 'titles',   label: 'Dev ürün başlığı',                                        speed: 0.35, y: 0.105, size: 1,     opacity: 1,   tilt: 0,          vis: true },
+      titles:   { type: 'titles',   label: 'Dev ürün başlığı',                                        speed: 0.35, y: 0.105, size: 1,     opacity: 0,   tilt: 0,          vis: true },
       fog:      { type: 'strip',    label: 'Sis',                   src: BASE + '/world/fog.webp',    speed: 1,    y: 0.215, size: 0.195, opacity: 1,   tilt: 1, lag: 0,    vis: true },
       ground:   { type: 'strip',    label: 'Çimen zemin',           src: BASE + '/world/ground.webp', speed: 0.4,  y: 0.29,  size: 0.205, opacity: 1,   tilt: 1, lag: 0,    vis: true },
       products: { type: 'products', label: 'Ürün mockup',                                             speed: 0.55, y: 0.515, size: 0.39,  opacity: 1,   tilt: 1, lag: 0.02, vis: true },
@@ -61,10 +61,10 @@
 
   // GitHub'a yüklenen kart görselleri (whey_kart.webp, bcaa_kart.webp, krea_kart.webp, eaa_kart.webp)
   const PRODUCTS = [
-    { id: 'whey',     name: 'ULTRA PURE WHEY',      img: BASE + '/world/urun_whey.webp',    cardImg: BASE + '/world/whey_kart.webp', t: 5,  href: '/whey',    buyHref: '' },
-    { id: 'bcaa',     name: 'BCAA 4:1:1',           img: BASE + '/world/urun_bcaa.webp',    cardImg: BASE + '/world/bcaa_kart.webp', t: 13, href: '/bcaa',    buyHref: '' },
-    { id: 'creatine', name: 'CREATINE MONOHYDRATE', img: BASE + '/world/urun_kreatin.webp', cardImg: BASE + '/world/krea_kart.webp', t: 21, href: '/kreatin', buyHref: '' },
-    { id: 'eaa',      name: 'EAA ALL9',             img: BASE + '/world/urun_eaa.webp',     cardImg: BASE + '/world/eaa_kart.webp',  t: 28, href: '/eaa',     buyHref: '' }
+    { id: 'whey',     name: 'ULTRA PURE WHEY',      img: BASE + '/world/urun_whey.webp',    cardImg: BASE + '/whey_kart.webp', t: 5,  href: '/whey',    buyHref: '' },
+    { id: 'bcaa',     name: 'BCAA 4:1:1',           img: BASE + '/world/urun_bcaa.webp',    cardImg: BASE + '/bcaa_kart.webp', t: 13, href: '/bcaa',    buyHref: '' },
+    { id: 'creatine', name: 'CREATINE MONOHYDRATE', img: BASE + '/world/urun_kreatin.webp', cardImg: BASE + '/krea_kart.webp', t: 21, href: '/kreatin', buyHref: '' },
+    { id: 'eaa',      name: 'EAA ALL9',             img: BASE + '/world/urun_eaa.webp',     cardImg: BASE + '/eaa_kart.webp',  t: 28, href: '/eaa',     buyHref: '' }
   ];
   // "Sepete ekle" → 'nord-cart' olayı gönderir (Velo: $w('#nordScroll').on('nord-cart', e => e.detail.id)). buyHref doluysa o sayfaya da gider.
 
@@ -94,7 +94,7 @@
   :host{display:block;position:relative;z-index:0;width:100%;height:100%;overflow:hidden;background:#eef1f3}
   *{box-sizing:border-box}
   .stage{--bg:#eef1f3;--fg:#10161b;--acc:#58707f;--sub:#33414b;--stroke:rgba(16,22,27,.26);--b1:#10161b;--b1t:#fff;--veil:none;
-    --card-fade:.45s;--card-blur:14px;--card-shift:24px;--btn-gap:18px;--btn-rad:999px;--card-w:380px;
+    --card-fade:.95s;--card-blur:30px;--card-shift:80px;--btn-gap:26px;--btn-rad:32px;--card-w:620px;
     position:absolute;inset:0;overflow:hidden;background:var(--bg);color:var(--fg);font-family:'Helvetica Neue',Helvetica,Arial,sans-serif}
   .stage[data-theme=dark]{--bg:#090c0f;--fg:#eaf0f3;--acc:#9fb7c6;--sub:#c3d0d8;--stroke:rgba(234,240,243,.38);--b1:#eaf0f3;--b1t:#0b0f12;
     --veil:radial-gradient(ellipse at 50% 55%,rgba(0,0,0,0) 55%,rgba(0,0,0,.55) 100%)}
@@ -111,8 +111,8 @@
   .cards{position:absolute;inset:0;pointer-events:none}
   .card{
     position:absolute;
-    left:14%;
-    top:50%;
+    left:52%;
+    top:37%;
     width:min(var(--card-w), 42vw);
     display:flex;
     flex-direction:column;
