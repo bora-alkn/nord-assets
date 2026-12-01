@@ -8,7 +8,7 @@
       const sc = document.currentScript || [...document.scripts].reverse().find(x => /nord-menu\.js/.test(x.src));
       if (sc && sc.src) return sc.src.replace(/\/nord-menu\.js.*$/, '');
     } catch (e) {}
-    return 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@4.4';
+    return 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@4.5';
   })();
 
   const CFG = {
@@ -19,7 +19,7 @@
     },
     idleCloseSec: 5.0,
     tipZoneTop: 0.00,
-    tipZoneHeight: 0.22,
+    tipZoneHeight: 0.25,
     dragThresholdPx: 35,
     shadowBlur: 18,
     shadowY: 12,
@@ -38,9 +38,9 @@
   const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
 
   const CSS = `
-  :host{display:block;position:relative;width:100%;height:100%;overflow:visible;background:transparent;user-select:none;-webkit-user-select:none;touch-action:pan-x}
+  :host{display:block;position:relative;width:100%;height:100%;min-width:140px;min-height:280px;overflow:visible;background:transparent;user-select:none;-webkit-user-select:none;touch-action:pan-x}
   *{box-sizing:border-box}
-  .wrap{position:relative;width:100%;height:100%;overflow:visible;pointer-events:none}
+  .wrap{position:relative;width:100%;height:100%;min-height:280px;overflow:visible;pointer-events:none}
   .cv{
     position:absolute;inset:0;width:100%;height:100%;object-fit:contain;
     pointer-events:none;will-change:transform,filter;
@@ -49,12 +49,12 @@
   .cv.mirror{transform:scaleX(-1)}
   .hit-layer{position:absolute;inset:0;pointer-events:none}
   .tip-zone{
-    position:absolute;left:10%;right:10%;top:0;height:22%;
+    position:absolute;left:5%;right:5%;top:0;height:25%;
     pointer-events:auto;cursor:pointer;touch-action:none;
     background:transparent;
   }
   .menu-btn{
-    position:absolute;left:12%;right:12%;
+    position:absolute;left:10%;right:10%;
     pointer-events:none;opacity:0;cursor:pointer;
     background:transparent;border:none;padding:0;
     transition:background .15s ease;
@@ -62,14 +62,17 @@
   .wrap.open .menu-btn{pointer-events:auto}
   .wrap.open .tip-zone{pointer-events:none}
 
-  .wrap.tune-mode .tip-zone{background:rgba(42,168,107,.25);border:1px dashed #2aa86b}
-  .wrap.tune-mode .menu-btn{opacity:1;background:rgba(255,157,110,.25);border:1px dashed #ff9d6e;color:#fff;font:700 10px/1 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;text-shadow:0 1px 3px #000}
+  .wrap.tune-mode{outline:1px dashed rgba(42,168,107,.6)}
+  .wrap.tune-mode .tip-zone{background:rgba(42,168,107,.28);border:1px dashed #2aa86b}
+  .wrap.tune-mode .menu-btn{opacity:1;background:rgba(255,157,110,.28);border:1px dashed #ff9d6e;color:#fff;font:700 10px/1 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;text-shadow:0 1px 3px #000}
 
-  .tune{position:fixed;bottom:8px;left:8px;right:8px;max-height:52vh;z-index:9999;display:flex;flex-direction:column;background:rgba(10,12,14,.94);color:#eaf0f3;font:11px/1.3 system-ui,sans-serif;border:1px solid #2f3a42;border-radius:8px;pointer-events:auto}
+  .tune{position:fixed;bottom:8px;left:8px;right:8px;max-height:52vh;z-index:99999;display:flex;flex-direction:column;background:rgba(10,12,14,.94);color:#eaf0f3;font:11px/1.3 system-ui,sans-serif;border:1px solid #2f3a42;border-radius:8px;pointer-events:auto}
   .tune.min{max-height:none;right:auto;width:auto}
   .tune.min .tb{display:none}
   .th{display:flex;justify-content:flex-start;align-items:center;gap:8px;padding:8px 10px;font-weight:700;letter-spacing:.1em}
   .th button[data-act="min"]{min-width:26px;font-weight:700;font-size:13px;line-height:1;padding:4px 7px}
+  .status-bar{padding:4px 10px;background:#182026;color:#7ee2b8;font-size:10px;border-bottom:1px solid #2f3a42}
+  .status-bar.err{color:#ff897d}
   .tb{overflow:auto;padding:0 10px 12px}
   .tune h4{margin:12px 0 6px;font-size:10px;letter-spacing:.18em;color:#9fb7c6}
   .tune label{display:grid;grid-template-columns:92px 1fr 40px;gap:6px;align-items:center;margin:3px 0}
@@ -127,6 +130,8 @@
       this.dragStartY = 0;
       this.isDragging = false;
       this.dbg = false;
+      this.statusMsg = 'Video yükleniyor...';
+      this.statusErr = false;
 
       this.setupVideoEvents();
       this.setupGL();
@@ -142,25 +147,33 @@
       this.tick = this.tick.bind(this);
     }
 
+    setStatus(msg, isErr = false) {
+      this.statusMsg = msg;
+      this.statusErr = isErr;
+      if (this.statusEl) {
+        this.statusEl.textContent = msg;
+        this.statusEl.classList.toggle('err', isErr);
+      }
+    }
+
     setupVideoEvents() {
       const { drop, react, retract } = this.vids;
-
       const forceDraw = () => { this.lastDrawnTime = -1; this.draw(); };
 
       drop.addEventListener('loadedmetadata', () => {
         this.cv.width = drop.videoWidth || 540;
         this.cv.height = drop.videoHeight || 960;
-        drop.currentTime = 0.01;
+        drop.currentTime = 0.05;
+        this.setStatus(`Hazır: ${drop.videoWidth}x${drop.videoHeight} (${drop.duration.toFixed(1)}sn)`);
       });
       drop.addEventListener('loadeddata', forceDraw);
       drop.addEventListener('seeked', forceDraw);
-      drop.addEventListener('error', (e) => console.error('nord-menu: drop videosu yüklenemedi:', drop.src, e));
+      drop.addEventListener('error', () => {
+        this.setStatus(`HATA: Video bulunamadı (${drop.src})`, true);
+      });
 
       react.addEventListener('seeked', forceDraw);
-      react.addEventListener('error', (e) => console.error('nord-menu: react videosu yüklenemedi:', react.src, e));
-
       retract.addEventListener('seeked', forceDraw);
-      retract.addEventListener('error', (e) => console.error('nord-menu: retract videosu yüklenemedi:', retract.src, e));
 
       drop.addEventListener('ended', () => {
         if (this.state === 'opening') {
@@ -180,7 +193,7 @@
       retract.addEventListener('ended', () => {
         if (this.state === 'closing') {
           this.activeKey = 'drop';
-          drop.currentTime = 0.01;
+          drop.currentTime = 0.05;
           this.setState('closed');
         }
       });
@@ -188,7 +201,7 @@
 
     setupGL() {
       const gl = this.cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false });
-      if (!gl) { console.error('nord-menu: WebGL başlatılamadı'); return; }
+      if (!gl) { this.setStatus('HATA: WebGL desteklenmiyor', true); return; }
       const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
       const prog = gl.createProgram();
       gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,1.-(p.y*.5+.5));gl_Position=vec4(p,0.,1.);}'));
@@ -234,7 +247,9 @@
         gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
         gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      } catch (e) { console.error('nord-menu: WebGL draw hatası (CORS?):', e); }
+      } catch (e) {
+        this.setStatus('HATA: Video çizilemedi (CORS)', true);
+      }
     }
 
     setState(next) {
@@ -248,7 +263,7 @@
       const v = this.vids[key];
       v.currentTime = startTime;
       this.lastDrawnTime = -1;
-      v.play().catch((err) => console.warn('nord-menu: play engellendi:', err));
+      v.play().catch((err) => this.setStatus('Play uyarısı: ' + err.message, true));
     }
 
     openMenu(fromTime = 0) {
@@ -321,7 +336,7 @@
         if (dy > CFG.dragThresholdPx || dy < 8) {
           this.openMenu(drop.currentTime || 0);
         } else {
-          drop.currentTime = 0.01;
+          drop.currentTime = 0.05;
           this.lastDrawnTime = -1;
         }
       });
@@ -435,6 +450,7 @@
       const sl = (attrs, name, a, b, st, v) => `<label>${name}<input type="range" ${attrs} min="${a}" max="${b}" step="${st}" value="${v}"><output>${(+v).toFixed(2)}</output></label>`;
       this.tuneRoot.innerHTML = `
         <div class="th"><button data-act="min">${isMin ? '+' : '–'}</button><span>FLAMA MENÜ AYARI</span><button data-act="copy">KOPYALA</button></div>
+        <div class="status-bar ${this.statusErr ? 'err' : ''}">${this.statusMsg}</div>
         <div class="tb">
           <div class="row">
             <button data-act="open">AÇ</button>
@@ -460,6 +476,7 @@
               ${sl(`data-idx="${i}" data-f="height"`, 'yükseklik %', 0.05, 0.30, 0.01, it.height)}
             </div>`).join('')}
         </div>`;
+      this.statusEl = this.tuneRoot.querySelector('.status-bar');
     }
   }
 
