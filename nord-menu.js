@@ -108,7 +108,7 @@
     disconnectedCallback() {
       cancelAnimationFrame(this._raf);
       clearTimeout(this.idleTimer);
-      clearTimeout(this.navFallbackTimer);
+      clearTimeout(this.stateTimer);
     }
 
     build() {
@@ -141,9 +141,10 @@
 
       this.activeKey = 'drop';
       this.state = 'closed';
+      this.unlocked = false;
       this.lastDrawnTime = -1;
       this.idleTimer = null;
-      this.navFallbackTimer = null;
+      this.stateTimer = null;
       this.pendingNav = null;
       this.dragStartY = 0;
       this.isDragging = false;
@@ -174,13 +175,57 @@
       }
     }
 
+    // Mobil tarayıcılarda ilk dokunuşta 3 videonun da otomatik oynatma kilidini açar
+    unlockAllVideos() {
+      if (this.unlocked) return;
+      this.unlocked = true;
+      Object.entries(this.vids).forEach(([key, v]) => {
+        if (key === this.activeKey) return;
+        try {
+          const p = v.play();
+          if (p && p.then) {
+            p.then(() => { v.pause(); v.currentTime = 0; }).catch(() => {});
+          }
+        } catch (e) {}
+      });
+    }
+
     completePendingNav() {
-      clearTimeout(this.navFallbackTimer);
       if (!this.pendingNav) return;
       const { index, href } = this.pendingNav;
       this.pendingNav = null;
       this.dispatchEvent(new CustomEvent('nord-nav', { detail: { index, href }, bubbles: true, composed: true }));
       location.href = href;
+    }
+
+    finishOpening() {
+      clearTimeout(this.stateTimer);
+      if (this.state !== 'opening') return;
+      this.setState('open');
+      this.resetIdleTimer();
+    }
+
+    finishReacting() {
+      clearTimeout(this.stateTimer);
+      if (this.pendingNav) {
+        this.completePendingNav();
+        return;
+      }
+      if (this.state === 'reacting') {
+        this.setState('open');
+        this.resetIdleTimer();
+      }
+    }
+
+    finishClosing() {
+      clearTimeout(this.stateTimer);
+      if (this.state !== 'closing') return;
+      this.vids.retract.pause();
+      this.activeKey = 'drop';
+      this.vids.drop.currentTime = 0.05;
+      this.lastDrawnTime = -1;
+      this.setState('closed');
+      this.setStatus('Kapalı (Tekrar açılmaya hazır)');
     }
 
     setupVideoEvents() {
@@ -191,13 +236,13 @@
         this.cv.width = drop.videoWidth || 540;
         this.cv.height = drop.videoHeight || 960;
         drop.currentTime = 0.05;
-        this.setStatus(`Hazır: ${drop.videoWidth}x${drop.videoHeight} (${drop.duration.toFixed(1)}sn)`);
+        this.setStatus(`Hazır: ${drop.videoWidth}x${drop.videoHeight}`);
       });
       drop.addEventListener('loadeddata', forceDraw);
       drop.addEventListener('seeked', forceDraw);
       drop.addEventListener('error', () => {
         const err = drop.error;
-        this.setStatus(`HATA (${err ? err.code : '?'}): ${err ? err.message : 'Kaynak yüklenemedi'}`, true);
+        this.setStatus(`HATA (${err ? err.code : '?'}): Drop yüklenemedi`, true);
       });
 
       react.addEventListener('loadeddata', forceDraw);
@@ -206,33 +251,12 @@
         this.setStatus('HATA: menu_react.mp4 yüklenemedi', true);
       });
 
+      retract.addEventListener('loadeddata', forceDraw);
       retract.addEventListener('seeked', forceDraw);
 
-      drop.addEventListener('ended', () => {
-        if (this.state === 'opening') {
-          this.setState('open');
-          this.resetIdleTimer();
-        }
-      });
-
-      react.addEventListener('ended', () => {
-        if (this.pendingNav) {
-          this.completePendingNav();
-          return;
-        }
-        if (this.state === 'reacting') {
-          this.setState('open');
-          this.resetIdleTimer();
-        }
-      });
-
-      retract.addEventListener('ended', () => {
-        if (this.state === 'closing') {
-          this.activeKey = 'drop';
-          drop.currentTime = 0.05;
-          this.setState('closed');
-        }
-      });
+      drop.addEventListener('ended', () => this.finishOpening());
+      react.addEventListener('ended', () => this.finishReacting());
+      retract.addEventListener('ended', () => this.finishClosing());
     }
 
     setupGL() {
@@ -293,50 +317,59 @@
       this.wrap.classList.toggle('open', next === 'open' || next === 'reacting');
     }
 
-    playClip(key, startTime = 0) {
+    playClip(key, startTime = 0, onDone = null) {
+      clearTimeout(this.stateTimer);
       Object.values(this.vids).forEach(v => { if (!v.paused) v.pause(); });
       this.activeKey = key;
       const v = this.vids[key];
-      v.currentTime = startTime;
+      try { v.currentTime = startTime; } catch (e) {}
       this.lastDrawnTime = -1;
+
+      const dur = (v.duration && isFinite(v.duration)) ? v.duration : 2.5;
+      const remainMs = Math.max(300, (dur - startTime) * 1000 + 120);
+      if (onDone) {
+        this.stateTimer = setTimeout(() => onDone(), remainMs);
+      }
+
       const p = v.play();
       if (p && p.catch) {
         p.catch((err) => {
-          this.setStatus('Play uyarısı: ' + err.message, true);
-          if (this.pendingNav) this.completePendingNav();
+          this.setStatus(`Play engeli (${key}): ${err.message}`, true);
+          if (onDone) onDone();
         });
       }
     }
 
     openMenu(fromTime = 0) {
       if (this.state === 'open' || this.state === 'opening') return;
+      this.unlockAllVideos();
       this.haptic(12);
       this.setState('opening');
-      this.playClip('drop', fromTime);
+      this.setStatus('Açılıyor...');
+      this.playClip('drop', fromTime, () => this.finishOpening());
     }
 
     closeMenu() {
       if (this.state === 'closed' || this.state === 'closing') return;
       clearTimeout(this.idleTimer);
       this.setState('closing');
-      this.playClip('retract', 0);
+      this.setStatus('Kapanıyor...');
+      this.playClip('retract', 0, () => this.finishClosing());
     }
 
     triggerReact(index, href) {
       if (this.pendingNav || this.state === 'reacting') return;
+      this.unlockAllVideos();
       clearTimeout(this.idleTimer);
-      clearTimeout(this.navFallbackTimer);
       this.haptic(18);
       this.setState('reacting');
       this.setStatus(`2. Video Oynuyor (${CFG.items[index] ? CFG.items[index].label : 'Kumaş'})`);
 
       if (href) {
         this.pendingNav = { index, href };
-        const maxWaitMs = ((this.vids.react.duration || 3.0) * 1000) + 300;
-        this.navFallbackTimer = setTimeout(() => this.completePendingNav(), maxWaitMs);
       }
 
-      this.playClip('react', 0);
+      this.playClip('react', 0, () => this.finishReacting());
     }
 
     resetIdleTimer() {
@@ -353,6 +386,7 @@
 
     setupInteractions() {
       this.tipZone.addEventListener('touchstart', (e) => {
+        this.unlockAllVideos();
         if (this.state !== 'closed') return;
         this.dragStartY = e.touches[0].clientY;
         this.isDragging = true;
@@ -385,11 +419,13 @@
       });
 
       this.tipZone.addEventListener('click', () => {
+        this.unlockAllVideos();
         if (this.state === 'closed') this.openMenu(0);
       });
 
       let menuTouchY = 0;
       this.wrap.addEventListener('touchstart', (e) => {
+        this.unlockAllVideos();
         if (this.state === 'open') {
           menuTouchY = e.touches[0].clientY;
           this.resetIdleTimer();
@@ -398,7 +434,6 @@
 
       this.wrap.addEventListener('touchend', (e) => {
         if (this.state !== 'open') return;
-        // Eğer dokunulan yer bir menü butonuysa touchend'de video başlatma; butonun kendi click olayı tek seferde başlatsın
         if (e.target.closest('.menu-btn')) return;
 
         const dy = (e.changedTouches[0]?.clientY || menuTouchY) - menuTouchY;
@@ -437,7 +472,9 @@
       this._raf = requestAnimationFrame(this.tick);
       this.lastNow = now;
       const v = this.vids[this.activeKey];
-      if (v && v.readyState >= 2 && v.currentTime !== this.lastDrawnTime) {
+      if (!v || v.readyState < 2) return;
+
+      if (v.currentTime !== this.lastDrawnTime) {
         this.draw();
         this.lastDrawnTime = v.currentTime;
       }
