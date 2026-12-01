@@ -11,22 +11,22 @@
       react:   VIDEO_BASE + '/menu_react.mp4',
       retract: VIDEO_BASE + '/menu_retract.mp4'
     },
-    flagScale: 1.18,
-    idleCloseSec: 5,
+    flagScale: 1.46,
+    idleCloseSec: 13,
     tipZoneTop: 0,
-    tipZoneHeight: 0.27,
+    tipZoneHeight: 0.23,
     dragThresholdPx: 35,
-    shadowX: 3,              // Kumaşa yakın yatay gölge kayması
-    shadowY: 6,              // Kumaşa yakın dikey gölge kayması
-    shadowBlur: 14,          // Daha net ve belirgin gölge kenarı
-    shadowAlpha: 0.78,       // Daha koyu, belirgin gölge
-    keyLo: 0.12,
-    keyHi: 0.24,
-    spill: 0.9,
+    shadowX: -5,
+    shadowY: 0,
+    shadowBlur: 3,
+    shadowAlpha: 0.5,
+    keyLo: 0.14,
+    keyHi: 0.28,
+    spill: 0.6,
     items: [
-      { id: 'item1', label: 'ÜRÜNLER',   href: '/urunler',   top: 0.26, height: 0.09 },
+      { id: 'item1', label: 'ÜRÜNLER',   href: '/urunler',   top: 0.25, height: 0.12 },
       { id: 'item2', label: 'HİKAYEMİZ', href: '/hikayemiz', top: 0.39, height: 0.07 },
-      { id: 'item3', label: 'İLETİŞİM',  href: '/iletisim',  top: 0.48, height: 0.07 }
+      { id: 'item3', label: 'İLETİŞİM',  href: '/iletisim',  top: 0.48, height: 0.11 }
     ]
   };
 
@@ -53,15 +53,11 @@
   }
   .cv{
     position:absolute;inset:0;width:100%;height:100%;object-fit:contain;
-    pointer-events:none;will-change:transform,filter;
-    transform-origin:top center;
-    transition:transform .32s cubic-bezier(.22,1,.36,1);
+    pointer-events:none;will-change:filter;
   }
-  .cv.nudge-1{transform:translateY(3px) rotate(-.6deg)}
-  .cv.nudge-2{transform:translateY(5px) rotate(.7deg)}
   .hit-layer{position:absolute;inset:0;pointer-events:none}
   .tip-zone{
-    position:absolute;left:5%;right:5%;top:0;height:27%;
+    position:absolute;left:5%;right:5%;top:0;height:23%;
     pointer-events:auto;cursor:pointer;touch-action:none;
     background:transparent;
     -webkit-tap-highlight-color:transparent;
@@ -72,7 +68,6 @@
     background:transparent;border:none;padding:0;margin:0;
     appearance:none;-webkit-appearance:none;
     -webkit-tap-highlight-color:transparent;
-    transition:background .15s ease;
   }
   .menu-btn:focus,.menu-btn:active,.tip-zone:focus,.tip-zone:active{
     outline:none !important;
@@ -179,10 +174,6 @@
       }
     }
 
-    clearNudge() {
-      this.cv.classList.remove('nudge-1', 'nudge-2');
-    }
-
     completePendingNav() {
       clearTimeout(this.navFallbackTimer);
       if (!this.pendingNav) return;
@@ -209,7 +200,12 @@
         this.setStatus(`HATA (${err ? err.code : '?'}): ${err ? err.message : 'Kaynak yüklenemedi'}`, true);
       });
 
+      react.addEventListener('loadeddata', forceDraw);
       react.addEventListener('seeked', forceDraw);
+      react.addEventListener('error', () => {
+        this.setStatus('HATA: menu_react.mp4 yüklenemedi', true);
+      });
+
       retract.addEventListener('seeked', forceDraw);
 
       drop.addEventListener('ended', () => {
@@ -220,7 +216,6 @@
       });
 
       react.addEventListener('ended', () => {
-        this.clearNudge();
         if (this.pendingNav) {
           this.completePendingNav();
           return;
@@ -304,10 +299,13 @@
       const v = this.vids[key];
       v.currentTime = startTime;
       this.lastDrawnTime = -1;
-      v.play().catch((err) => {
-        this.setStatus('Play uyarısı: ' + err.message, true);
-        if (this.pendingNav) this.completePendingNav();
-      });
+      const p = v.play();
+      if (p && p.catch) {
+        p.catch((err) => {
+          this.setStatus('Play uyarısı: ' + err.message, true);
+          if (this.pendingNav) this.completePendingNav();
+        });
+      }
     }
 
     openMenu(fromTime = 0) {
@@ -320,26 +318,21 @@
     closeMenu() {
       if (this.state === 'closed' || this.state === 'closing') return;
       clearTimeout(this.idleTimer);
-      this.clearNudge();
       this.setState('closing');
       this.playClip('retract', 0);
     }
 
     triggerReact(index, href) {
-      if (this.pendingNav) return;
+      if (this.pendingNav || this.state === 'reacting') return;
       clearTimeout(this.idleTimer);
       clearTimeout(this.navFallbackTimer);
       this.haptic(18);
-      this.clearNudge();
-      // Aynalama yerine yönü bozmayan mikro kumaş esnemesi
-      if (index === 1) this.cv.classList.add('nudge-1');
-      else if (index >= 2) this.cv.classList.add('nudge-2');
-
       this.setState('reacting');
+      this.setStatus(`2. Video Oynuyor (${CFG.items[index] ? CFG.items[index].label : 'Kumaş'})`);
 
       if (href) {
         this.pendingNav = { index, href };
-        const maxWaitMs = ((this.vids.react.duration || 2.5) * 1000) + 250;
+        const maxWaitMs = ((this.vids.react.duration || 3.0) * 1000) + 300;
         this.navFallbackTimer = setTimeout(() => this.completePendingNav(), maxWaitMs);
       }
 
@@ -405,14 +398,15 @@
 
       this.wrap.addEventListener('touchend', (e) => {
         if (this.state !== 'open') return;
+        // Eğer dokunulan yer bir menü butonuysa touchend'de video başlatma; butonun kendi click olayı tek seferde başlatsın
+        if (e.target.closest('.menu-btn')) return;
+
         const dy = (e.changedTouches[0]?.clientY || menuTouchY) - menuTouchY;
         if (dy < -45) {
           this.closeMenu();
           return;
         }
-        if (!e.target.closest('.menu-btn')) {
-          this.triggerReact(0, '');
-        }
+        this.triggerReact(0, '');
       });
 
       this.btns.forEach((btn, idx) => {
@@ -512,8 +506,8 @@
             <button data-act="reset">SIFIRLA</button>
           </div>
           <h4>GENEL & GÖLGE & KEY</h4>
-          ${sl('data-g="flagScale"', 'bayrak ölçek', 0.8, 1.6, 0.02, CFG.flagScale)}
-          ${sl('data-g="idleCloseSec"', 'oto kapanma sn', 2, 15, 0.5, CFG.idleCloseSec)}
+          ${sl('data-g="flagScale"', 'bayrak ölçek', 0.8, 1.8, 0.02, CFG.flagScale)}
+          ${sl('data-g="idleCloseSec"', 'oto kapanma sn', 2, 20, 0.5, CFG.idleCloseSec)}
           ${sl('data-g="tipZoneHeight"', 'kama uç boyu', 0.08, 0.4, 0.01, CFG.tipZoneHeight)}
           ${sl('data-g="shadowX"', 'gölge yatay', -15, 15, 1, CFG.shadowX)}
           ${sl('data-g="shadowY"', 'gölge dikey', 0, 20, 1, CFG.shadowY)}
