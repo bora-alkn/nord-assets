@@ -11,20 +11,20 @@
       react:   VIDEO_BASE + '/menu_react.mp4',
       retract: VIDEO_BASE + '/menu_retract.mp4'
     },
-    idleCloseSec: 5.0,
-    tipZoneTop: 0.00,
-    tipZoneHeight: 0.25,
+    idleCloseSec: 5,
+    tipZoneTop: 0,
+    tipZoneHeight: 0.27,
     dragThresholdPx: 35,
     shadowBlur: 18,
     shadowY: 12,
     shadowAlpha: 0.42,
     keyLo: 0.12,
     keyHi: 0.24,
-    spill: 0.90,
+    spill: 0.9,
     items: [
-      { id: 'item1', label: 'ÜRÜNLER',    href: '/urunler',    top: 0.24, height: 0.14 },
-      { id: 'item2', label: 'HİKAYEMİZ',  href: '/hikayemiz',  top: 0.41, height: 0.14 },
-      { id: 'item3', label: 'İLETİŞİM',   href: '/iletisim',   top: 0.58, height: 0.14 }
+      { id: 'item1', label: 'ÜRÜNLER',   href: '/urunler',   top: 0.26, height: 0.09 },
+      { id: 'item2', label: 'HİKAYEMİZ', href: '/hikayemiz', top: 0.39, height: 0.07 },
+      { id: 'item3', label: 'İLETİŞİM',  href: '/iletisim',  top: 0.48, height: 0.07 }
     ]
   };
 
@@ -43,7 +43,7 @@
   .cv.mirror{transform:scaleX(-1)}
   .hit-layer{position:absolute;inset:0;pointer-events:none}
   .tip-zone{
-    position:absolute;left:5%;right:5%;top:0;height:25%;
+    position:absolute;left:5%;right:5%;top:0;height:27%;
     pointer-events:auto;cursor:pointer;touch-action:none;
     background:transparent;
   }
