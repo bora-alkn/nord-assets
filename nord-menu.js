@@ -3,19 +3,13 @@
   'use strict';
   if (customElements.get('nord-menu')) return;
 
-  const BASE = (() => {
-    try {
-      const sc = document.currentScript || [...document.scripts].reverse().find(x => /nord-menu\.js/.test(x.src));
-      if (sc && sc.src) return sc.src.replace(/\/nord-menu\.js.*$/, '');
-    } catch (e) {}
-    return 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@4.5';
-  })();
+  const VIDEO_BASE = 'https://raw.githubusercontent.com/bora-alkn/nord-assets/main/video';
 
   const CFG = {
     videos: {
-      drop:    BASE + '/video/menu_drop.mp4',
-      react:   BASE + '/video/menu_react.mp4',
-      retract: BASE + '/video/menu_retract.mp4'
+      drop:    VIDEO_BASE + '/menu_drop.mp4',
+      react:   VIDEO_BASE + '/menu_react.mp4',
+      retract: VIDEO_BASE + '/menu_retract.mp4'
     },
     idleCloseSec: 5.0,
     tipZoneTop: 0.00,
@@ -71,7 +65,7 @@
   .tune.min .tb{display:none}
   .th{display:flex;justify-content:flex-start;align-items:center;gap:8px;padding:8px 10px;font-weight:700;letter-spacing:.1em}
   .th button[data-act="min"]{min-width:26px;font-weight:700;font-size:13px;line-height:1;padding:4px 7px}
-  .status-bar{padding:4px 10px;background:#182026;color:#7ee2b8;font-size:10px;border-bottom:1px solid #2f3a42}
+  .status-bar{padding:4px 10px;background:#182026;color:#7ee2b8;font-size:10px;border-bottom:1px solid #2f3a42;word-break:break-all}
   .status-bar.err{color:#ff897d}
   .tb{overflow:auto;padding:0 10px 12px}
   .tune h4{margin:12px 0 6px;font-size:10px;letter-spacing:.18em;color:#9fb7c6}
@@ -169,7 +163,8 @@
       drop.addEventListener('loadeddata', forceDraw);
       drop.addEventListener('seeked', forceDraw);
       drop.addEventListener('error', () => {
-        this.setStatus(`HATA: Video bulunamadı (${drop.src})`, true);
+        const err = drop.error;
+        this.setStatus(`HATA (${err ? err.code : '?'}): ${err ? err.message : 'Kaynak yüklenemedi'}`, true);
       });
 
       react.addEventListener('seeked', forceDraw);
