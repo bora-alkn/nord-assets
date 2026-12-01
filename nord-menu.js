@@ -1,5 +1,4 @@
 /* NORD VANGARD Mobil Flama Menü | Wix Studio Custom Element | tag name: nord-menu */
-/* UYARI: jsDelivr 20 MB üstü dosya sunmaz; her güncellemede yeni Release aç ve Wix'teki URL'de sürümü değiştir. */
 (() => {
   'use strict';
   if (customElements.get('nord-menu')) return;
@@ -12,27 +11,22 @@
     return 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@4.4';
   })();
 
-  // ───────── FLAMA MENÜ AYARLARI ─────────
   const CFG = {
     videos: {
       drop:    BASE + '/video/menu_drop.mp4',
       react:   BASE + '/video/menu_react.mp4',
       retract: BASE + '/video/menu_retract.mp4'
     },
-    idleCloseSec: 5.0,       // Dokunulmadığında otomatik kapanma süresi (sn)
-    tipZoneTop: 0.00,        // Kapalıyken kama ucunun dokunma başlangıcı (0 - 1)
-    tipZoneHeight: 0.22,     // Kapalıyken kama ucunun dokunma yüksekliği (0 - 1)
-    dragThresholdPx: 35,     // Sürükleyerek açma/kapama eşiği (px)
-    shadowBlur: 18,          // Dinamik gölge yumuşaklığı (px)
-    shadowY: 12,             // Dinamik gölge dikey kayması (px)
-    shadowAlpha: 0.42,       // Dinamik gölge koyuluğu (0 - 1)
-
-    // WebGL Yeşil Perde (Chroma-Key) Ayarları
+    idleCloseSec: 5.0,
+    tipZoneTop: 0.00,
+    tipZoneHeight: 0.22,
+    dragThresholdPx: 35,
+    shadowBlur: 18,
+    shadowY: 12,
+    shadowAlpha: 0.42,
     keyLo: 0.12,
     keyHi: 0.24,
     spill: 0.90,
-
-    // 3 Menü Başlığı (top ve height değerleri flama görseli üzerindeki yüzdelik konumdur; ?tune=1 ile ayarlanabilir)
     items: [
       { id: 'item1', label: 'ÜRÜNLER',    href: '/urunler',    top: 0.24, height: 0.14 },
       { id: 'item2', label: 'HİKAYEMİZ',  href: '/hikayemiz',  top: 0.41, height: 0.14 },
@@ -68,7 +62,6 @@
   .wrap.open .menu-btn{pointer-events:auto}
   .wrap.open .tip-zone{pointer-events:none}
 
-  /* Debug / Tune Görünümü */
   .wrap.tune-mode .tip-zone{background:rgba(42,168,107,.25);border:1px dashed #2aa86b}
   .wrap.tune-mode .menu-btn{opacity:1;background:rgba(255,157,110,.25);border:1px dashed #ff9d6e;color:#fff;font:700 10px/1 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;text-shadow:0 1px 3px #000}
 
@@ -83,6 +76,7 @@
   .tune input[type=range]{width:100%;margin:0}
   .tune output{text-align:right;color:#9fb7c6}
   .tune button{padding:5px 8px;font-size:10px;letter-spacing:.08em;background:#2b333a;color:#eaf0f3;border:1px solid #46525c;cursor:pointer}
+  .tune button.act{background:#2aa86b;border-color:#2aa86b;color:#08140d;font-weight:700}
   .tune .row{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
   .lc{border:1px solid #2f3a42;padding:6px 8px;margin:6px 0}
   `;
@@ -114,7 +108,6 @@
       this.tipZone = r.querySelector('.tip-zone');
       this.btns = [...r.querySelectorAll('.menu-btn')];
 
-      // 3 Video Oynatıcıyı Önceden Hazırla (Sıfır Geçiş Gecikmesi İçin)
       this.vids = {};
       ['drop', 'react', 'retract'].forEach((key) => {
         const v = document.createElement('video');
@@ -128,11 +121,12 @@
       });
 
       this.activeKey = 'drop';
-      this.state = 'closed'; // 'closed' | 'opening' | 'open' | 'reacting' | 'closing' | 'dragging'
+      this.state = 'closed';
       this.lastDrawnTime = -1;
       this.idleTimer = null;
       this.dragStartY = 0;
       this.isDragging = false;
+      this.dbg = false;
 
       this.setupVideoEvents();
       this.setupGL();
@@ -151,11 +145,22 @@
     setupVideoEvents() {
       const { drop, react, retract } = this.vids;
 
+      const forceDraw = () => { this.lastDrawnTime = -1; this.draw(); };
+
       drop.addEventListener('loadedmetadata', () => {
         this.cv.width = drop.videoWidth || 540;
         this.cv.height = drop.videoHeight || 960;
-        drop.currentTime = 0;
+        drop.currentTime = 0.01;
       });
+      drop.addEventListener('loadeddata', forceDraw);
+      drop.addEventListener('seeked', forceDraw);
+      drop.addEventListener('error', (e) => console.error('nord-menu: drop videosu yüklenemedi:', drop.src, e));
+
+      react.addEventListener('seeked', forceDraw);
+      react.addEventListener('error', (e) => console.error('nord-menu: react videosu yüklenemedi:', react.src, e));
+
+      retract.addEventListener('seeked', forceDraw);
+      retract.addEventListener('error', (e) => console.error('nord-menu: retract videosu yüklenemedi:', retract.src, e));
 
       drop.addEventListener('ended', () => {
         if (this.state === 'opening') {
@@ -175,7 +180,7 @@
       retract.addEventListener('ended', () => {
         if (this.state === 'closing') {
           this.activeKey = 'drop';
-          drop.currentTime = 0;
+          drop.currentTime = 0.01;
           this.setState('closed');
         }
       });
@@ -183,15 +188,16 @@
 
     setupGL() {
       const gl = this.cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false });
-      if (!gl) return;
+      if (!gl) { console.error('nord-menu: WebGL başlatılamadı'); return; }
       const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
       const prog = gl.createProgram();
       gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,1.-(p.y*.5+.5));gl_Position=vec4(p,0.,1.);}'));
       gl.attachShader(prog, sh(gl.FRAGMENT_SHADER,
-        'precision mediump float;varying vec2 v;uniform sampler2D t;uniform vec3 k;' +
+        'precision mediump float;varying vec2 v;uniform sampler2D t;uniform vec3 k;uniform float dbg;' +
         'vec2 cc(vec3 c){return vec2(-0.169*c.r-0.331*c.g+0.5*c.b,0.5*c.r-0.419*c.g-0.081*c.b);}' +
         'void main(){' +
         'vec4 c=texture2D(t,v);' +
+        'if(dbg>.5){gl_FragColor=vec4(c.rgb,1.);return;}' +
         'vec3 kc=(texture2D(t,vec2(.04,.04)).rgb+texture2D(t,vec2(.96,.04)).rgb+texture2D(t,vec2(.04,.96)).rgb+texture2D(t,vec2(.96,.96)).rgb)*.25;' +
         'float d=length(cc(c.rgb)-cc(kc));' +
         'float a=smoothstep(k.x,k.y,d);' +
@@ -213,6 +219,7 @@
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.uniform1i(gl.getUniformLocation(prog, 't'), 0);
       this.uK = gl.getUniformLocation(prog, 'k');
+      this.uD = gl.getUniformLocation(prog, 'dbg');
       this.gl = gl;
     }
 
@@ -222,11 +229,12 @@
       if (this.cv.width !== v.videoWidth) { this.cv.width = v.videoWidth; this.cv.height = v.videoHeight; }
       try {
         gl.uniform3f(this.uK, CFG.keyLo, CFG.keyHi, CFG.spill);
+        gl.uniform1f(this.uD, this.dbg ? 1 : 0);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, v);
         gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
         gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      } catch (e) {}
+      } catch (e) { console.error('nord-menu: WebGL draw hatası (CORS?):', e); }
     }
 
     setState(next) {
@@ -240,7 +248,7 @@
       const v = this.vids[key];
       v.currentTime = startTime;
       this.lastDrawnTime = -1;
-      v.play().catch(() => {});
+      v.play().catch((err) => console.warn('nord-menu: play engellendi:', err));
     }
 
     openMenu(fromTime = 0) {
@@ -261,12 +269,10 @@
     triggerReact(index, href) {
       clearTimeout(this.idleTimer);
       this.haptic(18);
-      // Alt butonlara dokunulduğunda organik farklılık için aynalama uygula
       this.cv.classList.toggle('mirror', index >= 1);
       this.setState('reacting');
       this.playClip('react', 0);
 
-      // Kumaş tepkisini kullanıcıya gösterdikten 380ms sonra sayfaya yönlendir
       if (href) {
         setTimeout(() => {
           this.dispatchEvent(new CustomEvent('nord-nav', { detail: { index, href }, bubbles: true, composed: true }));
@@ -288,7 +294,6 @@
     }
 
     setupInteractions() {
-      // 1. Kama Ucu: Tıklama & Aşağı Sürükleme (Touch Scrubbing)
       this.tipZone.addEventListener('touchstart', (e) => {
         if (this.state !== 'closed') return;
         this.dragStartY = e.touches[0].clientY;
@@ -314,11 +319,9 @@
         const dy = (e.changedTouches[0]?.clientY || this.dragStartY) - this.dragStartY;
         const drop = this.vids.drop;
         if (dy > CFG.dragThresholdPx || dy < 8) {
-          // Yeterince sürüklendiyse veya doğrudan tıklandıysa kalan yerden açılmayı tamamla
           this.openMenu(drop.currentTime || 0);
         } else {
-          // Çok az çekilip bırakıldıysa geri kapat
-          drop.currentTime = 0;
+          drop.currentTime = 0.01;
           this.lastDrawnTime = -1;
         }
       });
@@ -327,7 +330,6 @@
         if (this.state === 'closed') this.openMenu(0);
       });
 
-      // 2. Açık Menü Üzerinde Dokunma Tepkisi & Yukarı Kaydırarak Kapatma
       let menuTouchY = 0;
       this.wrap.addEventListener('touchstart', (e) => {
         if (this.state === 'open') {
@@ -339,18 +341,15 @@
       this.wrap.addEventListener('touchend', (e) => {
         if (this.state !== 'open') return;
         const dy = (e.changedTouches[0]?.clientY || menuTouchY) - menuTouchY;
-        // Kullanıcı parmağını yukarı doğru iterse flamayı kapat
         if (dy < -45) {
           this.closeMenu();
           return;
         }
-        // Butonların dışındaki boş kumaş alanına dokunulursa sadece fizik tepkisi ver
         if (!e.target.closest('.menu-btn')) {
           this.triggerReact(0, '');
         }
       });
 
-      // 3. 3 İşlemeli Menü Başlığı Butonları
       this.btns.forEach((btn, idx) => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -377,13 +376,12 @@
       this._raf = requestAnimationFrame(this.tick);
       this.lastNow = now;
       const v = this.vids[this.activeKey];
-      if (v && v.currentTime !== this.lastDrawnTime) {
+      if (v && v.readyState >= 2 && v.currentTime !== this.lastDrawnTime) {
         this.draw();
         this.lastDrawnTime = v.currentTime;
       }
     }
 
-    // ───────── Canlı Buton & Key Ayar Paneli (?tune=1) ─────────
     initTune() {
       const root = document.createElement('div');
       root.className = 'tune';
@@ -413,7 +411,12 @@
         } else if (a === 'open') this.openMenu(0);
         else if (a === 'react') this.triggerReact(0, '');
         else if (a === 'close') this.closeMenu();
-        else if (a === 'copy') {
+        else if (a === 'dbg') {
+          this.dbg = !this.dbg;
+          this.lastDrawnTime = -1;
+          this.draw();
+          this.renderTune();
+        } else if (a === 'copy') {
           const txt = JSON.stringify(CFG);
           (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).catch(() => prompt('Kopyala:', txt));
           b.textContent = 'KOPYALANDI'; setTimeout(() => { b.textContent = 'KOPYALA'; }, 1500);
@@ -437,6 +440,7 @@
             <button data-act="open">AÇ</button>
             <button data-act="react">TEPKİ</button>
             <button data-act="close">KAPAT</button>
+            <button data-act="dbg" class="${this.dbg ? 'act' : ''}">HAM VİDEO: ${this.dbg ? 'AÇIK' : 'KAPALI'}</button>
             <button data-act="reset">SIFIRLA</button>
           </div>
           <h4>GENEL & GÖLGE & KEY</h4>
@@ -448,7 +452,7 @@
           ${sl('data-g="keyLo"', 'yeşil alt eşik', 0.02, 0.4, 0.01, CFG.keyLo)}
           ${sl('data-g="keyHi"', 'yeşil üst eşik', 0.05, 0.6, 0.01, CFG.keyHi)}
           ${sl('data-g="spill"', 'yeşil sızıntı', 0, 1, 0.05, CFG.spill)}
-          <h4>BUTON KONUMLARI (Görseldeki Yazılara Hizala)</h4>
+          <h4>BUTON KONUMLARI</h4>
           ${CFG.items.map((it, i) => `
             <div class="lc">
               <b>${i + 1}. ${it.label}</b>
