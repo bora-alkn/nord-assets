@@ -11,21 +11,22 @@
       react:   VIDEO_BASE + '/menu_retract.mp4',
       retract: VIDEO_BASE + '/menu_react.mp4'
     },
-    enableNav: false,        // Şimdilik sayfa yönlendirmeleri kapalı
+    mobileMaxPx: 767,        // 768px ve üzeri masaüstü ekranlarda otomatik gizlenir
+    enableNav: false,
     flagScale: 1.68,
     idleCloseSec: 13,
     tipZoneTop: 0,
     tipZoneHeight: 0.23,
-    topCloseHeight: 0.14,    // Açıkken üst şeride dokununca kapanma alanı
-    tipCloseTop: 0.62,       // Açıkken alt üçgen ucuna dokununca kapanma başlangıcı
-    tipCloseHeight: 0.25,    // Açıkken alt üçgen ucuna dokununca kapanma yüksekliği
+    topCloseHeight: 0.14,
+    tipCloseTop: 0.62,
+    tipCloseHeight: 0.25,
     dragThresholdPx: 35,
     shadowX: -7,
     shadowY: 1,
     shadowBlur: 6,
     shadowAlpha: 0.15,
-    keyLo: 0.07,
-    keyHi: 0.47,
+    keyLo: 0.40,
+    keyHi: 0.44,
     spill: 0.2,
     items: [
       { id: 'item1', label: 'ÜRÜNLER',   href: '/urunler',   top: 0.25, height: 0.12 },
@@ -44,6 +45,13 @@
     user-select:none;-webkit-user-select:none;
     -webkit-tap-highlight-color:transparent;
     touch-action:pan-x;
+  }
+  @media (min-width: 768px){
+    :host(:not(.force-show)){
+      display:none !important;
+      visibility:hidden !important;
+      pointer-events:none !important;
+    }
   }
   *{
     box-sizing:border-box;
@@ -112,10 +120,20 @@
 
   class NordMenu extends HTMLElement {
     connectedCallback() {
+      this.tuneOn = /[?&]tune/.test(location.search);
+      if (this.tuneOn) this.classList.add('force-show');
+
+      // Masaüstünde (?tune açık değilse) elementi gizle ve kaynak tüketme
+      if (!this.tuneOn && window.innerWidth > CFG.mobileMaxPx) {
+        this.style.display = 'none';
+        return;
+      }
+
       if (!this.built) { this.built = true; this.build(); }
       this.lastNow = performance.now();
       this._raf = requestAnimationFrame(this.tick);
     }
+
     disconnectedCallback() {
       cancelAnimationFrame(this._raf);
       clearTimeout(this.idleTimer);
@@ -142,7 +160,6 @@
       this.closeTipZone = r.querySelector('.close-tip');
       this.btns = [...r.querySelectorAll('.menu-btn')];
 
-      // 3 videoyu ayrı bellek buffer'ında önceden hazırla -> sıfır gecikmeli anlık oynatma
       this.vids = {};
       ['drop', 'react', 'retract'].forEach((key) => {
         const v = document.createElement('video');
@@ -173,7 +190,6 @@
       this.setupInteractions();
       this.applyLayout();
 
-      this.tuneOn = /[?&]tune/.test(location.search);
       if (this.tuneOn) {
         this.wrap.classList.add('tune-mode');
         this.initTune();
@@ -191,7 +207,6 @@
       }
     }
 
-    // İlk dokunuşta tüm videoları oynatma kilidinden çıkarıp hazır beklet
     unlockAllVideos() {
       if (this.unlocked) return;
       this.unlocked = true;
@@ -322,7 +337,6 @@
       this.wrap.classList.toggle('open', next === 'open' || next === 'reacting');
     }
 
-    // Sıfır gecikmeli anında video başlatma
     playImmediate(key, startTime = 0, onDone = null) {
       clearTimeout(this.stateTimer);
       Object.entries(this.vids).forEach(([k, v]) => {
@@ -333,7 +347,6 @@
       try { v.currentTime = startTime; } catch (e) {}
       this.lastDrawnTime = -1;
 
-      // İlk kareyi beklemeden hemen çiz
       this.draw();
 
       const dur = (v.duration && isFinite(v.duration)) ? v.duration : 2.6;
@@ -368,7 +381,6 @@
       this.playImmediate('retract', 0, () => this.finishClosing());
     }
 
-    // Her dokunuşta beklemeden anında kumaş tepkisini yeniden tetikler
     triggerReact(index) {
       if (this.state === 'closed' || this.state === 'closing') return;
       this.unlockAllVideos();
@@ -395,7 +407,6 @@
     setupInteractions() {
       let touchUsed = false;
 
-      // 1. Kapalıyken kama ucu etkileşimi
       this.tipZone.addEventListener('touchstart', (e) => {
         touchUsed = true;
         this.unlockAllVideos();
@@ -436,7 +447,6 @@
         if (this.state === 'closed') this.openMenu(0);
       });
 
-      // 2. Açıkken üst noktaya veya üçgenin sivri ucuna dokununca kapatma
       const handleCloseTap = (e) => {
         e.stopPropagation();
         if (this.state === 'open' || this.state === 'reacting') {
@@ -449,7 +459,6 @@
       this.closeTipZone.addEventListener('touchstart', (e) => { touchUsed = true; handleCloseTap(e); }, { passive: true });
       this.closeTipZone.addEventListener('click', (e) => { if (touchUsed) { touchUsed = false; return; } handleCloseTap(e); });
 
-      // 3. Menü butonlarına dokununca anında tepki (sayfa yönlendirmesi kapalı)
       this.btns.forEach((btn, idx) => {
         btn.addEventListener('touchstart', (e) => {
           touchUsed = true;
@@ -465,7 +474,6 @@
         });
       });
 
-      // 4. Açıkken yukarı kaydırma veya boş kumaş alanına dokunma
       let menuTouchY = 0;
       this.wrap.addEventListener('touchstart', (e) => {
         if (this.state !== 'open' && this.state !== 'reacting') return;
@@ -590,8 +598,8 @@
           ${sl('data-g="shadowY"', 'gölge dikey', 0, 20, 1, CFG.shadowY)}
           ${sl('data-g="shadowBlur"', 'gölge yumuşaklık', 0, 30, 1, CFG.shadowBlur)}
           ${sl('data-g="shadowAlpha"', 'gölge koyuluk', 0, 1, 0.05, CFG.shadowAlpha)}
-          ${sl('data-g="keyLo"', 'yeşil alt eşik', 0.02, 0.4, 0.01, CFG.keyLo)}
-          ${sl('data-g="keyHi"', 'yeşil üst eşik', 0.05, 0.6, 0.01, CFG.keyHi)}
+          ${sl('data-g="keyLo"', 'yeşil alt eşik', 0.02, 0.70, 0.01, CFG.keyLo)}
+          ${sl('data-g="keyHi"', 'yeşil üst eşik', 0.05, 0.80, 0.01, CFG.keyHi)}
           ${sl('data-g="spill"', 'yeşil sızıntı', 0, 1, 0.05, CFG.spill)}
           <h4>BUTON KONUMLARI</h4>
           ${CFG.items.map((it, i) => `
