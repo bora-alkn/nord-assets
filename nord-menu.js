@@ -11,13 +11,14 @@
       react:   VIDEO_BASE + '/menu_react.mp4',
       retract: VIDEO_BASE + '/menu_retract.mp4'
     },
+    flagScale: 1.18,         // Bayrak büyütme oranı (1.0 = normal, 1.18 = %18 daha büyük)
     idleCloseSec: 5,
     tipZoneTop: 0,
     tipZoneHeight: 0.27,
     dragThresholdPx: 35,
-    shadowBlur: 18,
-    shadowY: 12,
-    shadowAlpha: 0.42,
+    shadowBlur: 24,          // Daha belirgin yumuşak gölge
+    shadowY: 16,             // Gölge dikey derinliği
+    shadowAlpha: 0.65,       // Gölge koyuluğu
     keyLo: 0.12,
     keyHi: 0.24,
     spill: 0.9,
@@ -32,9 +33,23 @@
   const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
 
   const CSS = `
-  :host{display:block;position:relative;width:100%;height:100%;min-width:140px;min-height:280px;overflow:visible;background:transparent;user-select:none;-webkit-user-select:none;touch-action:pan-x}
-  *{box-sizing:border-box}
-  .wrap{position:relative;width:100%;height:100%;min-height:280px;overflow:visible;pointer-events:none}
+  :host{
+    display:block;position:relative;width:100%;height:100%;min-width:140px;min-height:280px;
+    overflow:visible;background:transparent;
+    user-select:none;-webkit-user-select:none;
+    -webkit-tap-highlight-color:transparent;
+    touch-action:pan-x;
+  }
+  *{
+    box-sizing:border-box;
+    -webkit-tap-highlight-color:transparent;
+    outline:none !important;
+  }
+  .wrap{
+    position:relative;width:100%;height:100%;min-height:280px;
+    overflow:visible;pointer-events:none;
+    transform-origin:top center;
+  }
   .cv{
     position:absolute;inset:0;width:100%;height:100%;object-fit:contain;
     pointer-events:none;will-change:transform,filter;
@@ -46,17 +61,25 @@
     position:absolute;left:5%;right:5%;top:0;height:27%;
     pointer-events:auto;cursor:pointer;touch-action:none;
     background:transparent;
+    -webkit-tap-highlight-color:transparent;
   }
   .menu-btn{
     position:absolute;left:10%;right:10%;
     pointer-events:none;opacity:0;cursor:pointer;
-    background:transparent;border:none;padding:0;
+    background:transparent;border:none;padding:0;margin:0;
+    appearance:none;-webkit-appearance:none;
+    -webkit-tap-highlight-color:transparent;
     transition:background .15s ease;
+  }
+  .menu-btn:focus,.menu-btn:active,.tip-zone:focus,.tip-zone:active{
+    outline:none !important;
+    box-shadow:none !important;
+    background:transparent;
   }
   .wrap.open .menu-btn{pointer-events:auto}
   .wrap.open .tip-zone{pointer-events:none}
 
-  .wrap.tune-mode{outline:1px dashed rgba(42,168,107,.6)}
+  .wrap.tune-mode{outline:1px dashed rgba(42,168,107,.6) !important}
   .wrap.tune-mode .tip-zone{background:rgba(42,168,107,.28);border:1px dashed #2aa86b}
   .wrap.tune-mode .menu-btn{opacity:1;background:rgba(255,157,110,.28);border:1px dashed #ff9d6e;color:#fff;font:700 10px/1 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;text-shadow:0 1px 3px #000}
 
@@ -87,6 +110,7 @@
     disconnectedCallback() {
       cancelAnimationFrame(this._raf);
       clearTimeout(this.idleTimer);
+      clearTimeout(this.navFallbackTimer);
     }
 
     build() {
@@ -95,8 +119,8 @@
       <div class="wrap">
         <canvas class="cv"></canvas>
         <div class="hit-layer">
-          <div class="tip-zone" title="Menüyü Aç"></div>
-          ${CFG.items.map((it, i) => `<button class="menu-btn" data-i="${i}">${it.label}</button>`).join('')}
+          <div class="tip-zone"></div>
+          ${CFG.items.map((it, i) => `<button type="button" class="menu-btn" data-i="${i}">${it.label}</button>`).join('')}
         </div>
       </div>`;
 
@@ -121,6 +145,8 @@
       this.state = 'closed';
       this.lastDrawnTime = -1;
       this.idleTimer = null;
+      this.navFallbackTimer = null;
+      this.pendingNav = null;
       this.dragStartY = 0;
       this.isDragging = false;
       this.dbg = false;
@@ -150,6 +176,15 @@
       }
     }
 
+    completePendingNav() {
+      clearTimeout(this.navFallbackTimer);
+      if (!this.pendingNav) return;
+      const { index, href } = this.pendingNav;
+      this.pendingNav = null;
+      this.dispatchEvent(new CustomEvent('nord-nav', { detail: { index, href }, bubbles: true, composed: true }));
+      location.href = href;
+    }
+
     setupVideoEvents() {
       const { drop, react, retract } = this.vids;
       const forceDraw = () => { this.lastDrawnTime = -1; this.draw(); };
@@ -177,8 +212,13 @@
         }
       });
 
+      // Kumaş tepki hareketi tamamen bittiğinde eğer sayfa yönlendirmesi bekliyorsa şimdi git
       react.addEventListener('ended', () => {
         this.cv.classList.remove('mirror');
+        if (this.pendingNav) {
+          this.completePendingNav();
+          return;
+        }
         if (this.state === 'reacting') {
           this.setState('open');
           this.resetIdleTimer();
@@ -258,7 +298,10 @@
       const v = this.vids[key];
       v.currentTime = startTime;
       this.lastDrawnTime = -1;
-      v.play().catch((err) => this.setStatus('Play uyarısı: ' + err.message, true));
+      v.play().catch((err) => {
+        this.setStatus('Play uyarısı: ' + err.message, true);
+        if (this.pendingNav) this.completePendingNav();
+      });
     }
 
     openMenu(fromTime = 0) {
@@ -277,18 +320,20 @@
     }
 
     triggerReact(index, href) {
+      if (this.pendingNav) return; // Çift tıklamada yönlendirmeyi kilitle
       clearTimeout(this.idleTimer);
+      clearTimeout(this.navFallbackTimer);
       this.haptic(18);
       this.cv.classList.toggle('mirror', index >= 1);
       this.setState('reacting');
-      this.playClip('react', 0);
 
       if (href) {
-        setTimeout(() => {
-          this.dispatchEvent(new CustomEvent('nord-nav', { detail: { index, href }, bubbles: true, composed: true }));
-          location.href = href;
-        }, 380);
+        this.pendingNav = { index, href };
+        const maxWaitMs = ((this.vids.react.duration || 2.5) * 1000) + 250;
+        this.navFallbackTimer = setTimeout(() => this.completePendingNav(), maxWaitMs);
       }
+
+      this.playClip('react', 0);
     }
 
     resetIdleTimer() {
@@ -363,6 +408,7 @@
       this.btns.forEach((btn, idx) => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
+          btn.blur();
           const item = CFG.items[idx];
           this.triggerReact(idx, item.href);
         });
@@ -370,6 +416,7 @@
     }
 
     applyLayout() {
+      this.wrap.style.transform = `scale(${CFG.flagScale})`;
       this.cv.style.filter = `drop-shadow(0px ${CFG.shadowY}px ${CFG.shadowBlur}px rgba(0, 0, 0, ${CFG.shadowAlpha}))`;
       this.tipZone.style.top = (CFG.tipZoneTop * 100) + '%';
       this.tipZone.style.height = (CFG.tipZoneHeight * 100) + '%';
@@ -395,7 +442,7 @@
     initTune() {
       const root = document.createElement('div');
       root.className = 'tune';
-      this.wrap.appendChild(root);
+      this.shadowRoot.appendChild(root);
       this.tuneRoot = root;
 
       root.addEventListener('input', (e) => {
@@ -455,6 +502,7 @@
             <button data-act="reset">SIFIRLA</button>
           </div>
           <h4>GENEL & GÖLGE & KEY</h4>
+          ${sl('data-g="flagScale"', 'bayrak ölçek', 0.8, 1.6, 0.02, CFG.flagScale)}
           ${sl('data-g="idleCloseSec"', 'oto kapanma sn', 2, 15, 0.5, CFG.idleCloseSec)}
           ${sl('data-g="tipZoneHeight"', 'kama uç boyu', 0.08, 0.4, 0.01, CFG.tipZoneHeight)}
           ${sl('data-g="shadowBlur"', 'gölge yumuşaklık', 0, 40, 1, CFG.shadowBlur)}
