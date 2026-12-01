@@ -8,14 +8,17 @@
   const CFG = {
     videos: {
       drop:    VIDEO_BASE + '/menu_drop.mp4',
-      // KAPAT'a basınca dokunma tepkisi oynadığı için react ve retract eşleşmesi düzeltildi
       react:   VIDEO_BASE + '/menu_retract.mp4',
       retract: VIDEO_BASE + '/menu_react.mp4'
     },
+    enableNav: false,        // Şimdilik sayfa yönlendirmeleri kapalı
     flagScale: 1.68,
     idleCloseSec: 13,
     tipZoneTop: 0,
     tipZoneHeight: 0.23,
+    topCloseHeight: 0.14,    // Açıkken üst şeride dokununca kapanma alanı
+    tipCloseTop: 0.62,       // Açıkken alt üçgen ucuna dokununca kapanma başlangıcı
+    tipCloseHeight: 0.25,    // Açıkken alt üçgen ucuna dokununca kapanma yüksekliği
     dragThresholdPx: 35,
     shadowX: -7,
     shadowY: 1,
@@ -61,25 +64,32 @@
     position:absolute;left:5%;right:5%;top:0;height:23%;
     pointer-events:auto;cursor:pointer;touch-action:none;
     background:transparent;
-    -webkit-tap-highlight-color:transparent;
+  }
+  .close-top,.close-tip{
+    position:absolute;left:8%;right:8%;
+    pointer-events:none;opacity:0;cursor:pointer;
+    background:transparent;
   }
   .menu-btn{
     position:absolute;left:10%;right:10%;
     pointer-events:none;opacity:0;cursor:pointer;
     background:transparent;border:none;padding:0;margin:0;
     appearance:none;-webkit-appearance:none;
-    -webkit-tap-highlight-color:transparent;
   }
   .menu-btn:focus,.menu-btn:active,.tip-zone:focus,.tip-zone:active{
     outline:none !important;
     box-shadow:none !important;
     background:transparent;
   }
-  .wrap.open .menu-btn{pointer-events:auto}
+  .wrap.open .menu-btn,
+  .wrap.open .close-top,
+  .wrap.open .close-tip{pointer-events:auto}
   .wrap.open .tip-zone{pointer-events:none}
 
   .wrap.tune-mode{outline:1px dashed rgba(42,168,107,.6) !important}
-  .wrap.tune-mode .tip-zone{background:rgba(42,168,107,.28);border:1px dashed #2aa86b}
+  .wrap.tune-mode .tip-zone{background:rgba(42,168,107,.25);border:1px dashed #2aa86b}
+  .wrap.tune-mode .close-top,
+  .wrap.tune-mode .close-tip{opacity:1;background:rgba(92,164,255,.25);border:1px dashed #5ca4ff;color:#fff;font:700 9px/1 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;text-shadow:0 1px 2px #000}
   .wrap.tune-mode .menu-btn{opacity:1;background:rgba(255,157,110,.28);border:1px dashed #ff9d6e;color:#fff;font:700 10px/1 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;text-shadow:0 1px 3px #000}
 
   .tune{position:fixed;bottom:8px;left:8px;right:8px;max-height:52vh;z-index:99999;display:flex;flex-direction:column;background:rgba(10,12,14,.94);color:#eaf0f3;font:11px/1.3 system-ui,sans-serif;border:1px solid #2f3a42;border-radius:8px;pointer-events:auto}
@@ -119,6 +129,8 @@
         <canvas class="cv"></canvas>
         <div class="hit-layer">
           <div class="tip-zone"></div>
+          <div class="close-top">ÜST KAPAT</div>
+          <div class="close-tip">UÇ KAPAT</div>
           ${CFG.items.map((it, i) => `<button type="button" class="menu-btn" data-i="${i}">${it.label}</button>`).join('')}
         </div>
       </div>`;
@@ -126,41 +138,40 @@
       this.wrap = r.querySelector('.wrap');
       this.cv = r.querySelector('.cv');
       this.tipZone = r.querySelector('.tip-zone');
+      this.closeTopZone = r.querySelector('.close-top');
+      this.closeTipZone = r.querySelector('.close-tip');
       this.btns = [...r.querySelectorAll('.menu-btn')];
 
-      // Mobil tarayıcı kilidini önlemek için TEK bir video elementi kullanılır
-      const v = document.createElement('video');
-      v.muted = true; v.defaultMuted = true; v.playsInline = true;
-      v.preload = 'auto'; v.crossOrigin = 'anonymous';
-      v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
-      v.style.cssText = 'position:absolute;width:1px;height:1px;opacity:0;pointer-events:none';
-      r.appendChild(v);
-      this.vid = v;
-
-      // Videoları tarayıcı önbelleğine önceden al
-      Object.values(CFG.videos).forEach(url => {
-        try { fetch(url, { mode: 'cors', cache: 'force-cache' }).catch(() => {}); } catch (e) {}
+      // 3 videoyu ayrı bellek buffer'ında önceden hazırla -> sıfır gecikmeli anlık oynatma
+      this.vids = {};
+      ['drop', 'react', 'retract'].forEach((key) => {
+        const v = document.createElement('video');
+        v.muted = true; v.defaultMuted = true; v.playsInline = true;
+        v.preload = 'auto'; v.crossOrigin = 'anonymous';
+        v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
+        v.src = CFG.videos[key];
+        v.style.cssText = 'position:absolute;width:1px;height:1px;opacity:0;pointer-events:none';
+        r.appendChild(v);
+        v.load();
+        this.vids[key] = v;
       });
 
       this.activeKey = 'drop';
       this.state = 'closed';
+      this.unlocked = false;
       this.lastDrawnTime = -1;
       this.idleTimer = null;
       this.stateTimer = null;
-      this.pendingNav = null;
       this.dragStartY = 0;
       this.isDragging = false;
       this.dbg = false;
-      this.statusMsg = 'Video yükleniyor...';
+      this.statusMsg = 'Videolar hazırlanıyor...';
       this.statusErr = false;
 
       this.setupVideoEvents();
       this.setupGL();
       this.setupInteractions();
       this.applyLayout();
-
-      // İlk açılışta drop videosunun 0.05sn karesini yükle
-      this.loadClip('drop', 0.05, false);
 
       this.tuneOn = /[?&]tune/.test(location.search);
       if (this.tuneOn) {
@@ -180,12 +191,19 @@
       }
     }
 
-    completePendingNav() {
-      if (!this.pendingNav) return;
-      const { index, href } = this.pendingNav;
-      this.pendingNav = null;
-      this.dispatchEvent(new CustomEvent('nord-nav', { detail: { index, href }, bubbles: true, composed: true }));
-      location.href = href;
+    // İlk dokunuşta tüm videoları oynatma kilidinden çıkarıp hazır beklet
+    unlockAllVideos() {
+      if (this.unlocked) return;
+      this.unlocked = true;
+      Object.entries(this.vids).forEach(([key, v]) => {
+        if (key === this.activeKey) return;
+        try {
+          const p = v.play();
+          if (p && p.then) {
+            p.then(() => { v.pause(); v.currentTime = 0.01; }).catch(() => {});
+          }
+        } catch (e) {}
+      });
     }
 
     finishOpening() {
@@ -198,10 +216,6 @@
 
     finishReacting() {
       clearTimeout(this.stateTimer);
-      if (this.pendingNav) {
-        this.completePendingNav();
-        return;
-      }
       if (this.state === 'reacting') {
         this.setState('open');
         this.setStatus('Açık');
@@ -212,41 +226,44 @@
     finishClosing() {
       clearTimeout(this.stateTimer);
       if (this.state !== 'closing') return;
+      this.vids.retract.pause();
+      this.activeKey = 'drop';
+      try { this.vids.drop.currentTime = 0.05; } catch (e) {}
+      this.lastDrawnTime = -1;
       this.setState('closed');
-      this.loadClip('drop', 0.05, false);
-      this.setStatus('Kapalı (Tekrar açılmaya hazır)');
+      this.setStatus('Kapalı');
     }
 
     setupVideoEvents() {
-      const v = this.vid;
+      const { drop, react, retract } = this.vids;
       const forceDraw = () => { this.lastDrawnTime = -1; this.draw(); };
 
-      v.addEventListener('loadedmetadata', () => {
-        if (v.videoWidth) {
-          this.cv.width = v.videoWidth;
-          this.cv.height = v.videoHeight;
-        }
-        if (this.state === 'closed') {
-          this.setStatus(`Hazır: ${v.videoWidth}x${v.videoHeight}`);
-        }
+      drop.addEventListener('loadedmetadata', () => {
+        this.cv.width = drop.videoWidth || 540;
+        this.cv.height = drop.videoHeight || 960;
+        drop.currentTime = 0.05;
+        this.setStatus(`Hazır: ${drop.videoWidth}x${drop.videoHeight}`);
+      });
+      drop.addEventListener('loadeddata', forceDraw);
+      drop.addEventListener('seeked', forceDraw);
+
+      react.addEventListener('loadeddata', () => {
+        try { react.currentTime = 0.01; } catch (e) {}
+      });
+      react.addEventListener('seeked', () => {
+        if (this.activeKey === 'react') forceDraw();
       });
 
-      v.addEventListener('loadeddata', forceDraw);
-      v.addEventListener('seeked', forceDraw);
-
-      v.addEventListener('error', () => {
-        const err = v.error;
-        this.setStatus(`HATA (${this.activeKey}): Kod ${err ? err.code : '?'}`, true);
-        if (this.state === 'opening') this.finishOpening();
-        else if (this.state === 'reacting') this.finishReacting();
-        else if (this.state === 'closing') this.finishClosing();
+      retract.addEventListener('loadeddata', () => {
+        try { retract.currentTime = 0.01; } catch (e) {}
+      });
+      retract.addEventListener('seeked', () => {
+        if (this.activeKey === 'retract') forceDraw();
       });
 
-      v.addEventListener('ended', () => {
-        if (this.state === 'opening') this.finishOpening();
-        else if (this.state === 'reacting') this.finishReacting();
-        else if (this.state === 'closing') this.finishClosing();
-      });
+      drop.addEventListener('ended', () => this.finishOpening());
+      react.addEventListener('ended', () => this.finishReacting());
+      retract.addEventListener('ended', () => this.finishClosing());
     }
 
     setupGL() {
@@ -287,7 +304,7 @@
     }
 
     draw() {
-      const gl = this.gl, v = this.vid;
+      const gl = this.gl, v = this.vids[this.activeKey];
       if (!gl || !v || v.readyState < 2 || !v.videoWidth) return;
       if (this.cv.width !== v.videoWidth) { this.cv.width = v.videoWidth; this.cv.height = v.videoHeight; }
       try {
@@ -305,59 +322,42 @@
       this.wrap.classList.toggle('open', next === 'open' || next === 'reacting');
     }
 
-    loadClip(key, startTime = 0, autoPlay = true, onDone = null) {
+    // Sıfır gecikmeli anında video başlatma
+    playImmediate(key, startTime = 0, onDone = null) {
       clearTimeout(this.stateTimer);
-      const v = this.vid;
-      const targetUrl = CFG.videos[key];
-      const sameSrc = (this.activeKey === key && v.src === targetUrl);
-
+      Object.entries(this.vids).forEach(([k, v]) => {
+        if (k !== key && !v.paused) v.pause();
+      });
       this.activeKey = key;
+      const v = this.vids[key];
+      try { v.currentTime = startTime; } catch (e) {}
       this.lastDrawnTime = -1;
 
-      const startPlayback = () => {
-        try { v.currentTime = startTime; } catch (e) {}
-        if (!autoPlay) {
-          v.pause();
-          return;
-        }
-        const dur = (v.duration && isFinite(v.duration)) ? v.duration : 2.8;
-        const remainMs = Math.max(400, (dur - startTime) * 1000 + 150);
-        if (onDone) {
-          this.stateTimer = setTimeout(() => onDone(), remainMs);
-        }
-        const p = v.play();
-        if (p && p.catch) {
-          p.catch((err) => {
-            this.setStatus(`Play uyarısı (${key}): ${err.message}`, true);
-            if (onDone) onDone();
-          });
-        }
-      };
+      // İlk kareyi beklemeden hemen çiz
+      this.draw();
 
-      if (sameSrc && v.readyState >= 1) {
-        startPlayback();
-      } else {
-        v.pause();
-        v.src = targetUrl;
-        v.load();
-        const onMeta = () => {
-          v.removeEventListener('loadedmetadata', onMeta);
-          startPlayback();
-        };
-        v.addEventListener('loadedmetadata', onMeta);
-        // Mobil ağ gecikmesinde bile kilitlenmemesi için emniyet zamanlayıcısı
-        if (autoPlay && onDone) {
-          this.stateTimer = setTimeout(() => onDone(), 3500);
-        }
+      const dur = (v.duration && isFinite(v.duration)) ? v.duration : 2.6;
+      const remainMs = Math.max(350, (dur - startTime) * 1000 + 100);
+      if (onDone) {
+        this.stateTimer = setTimeout(() => onDone(), remainMs);
+      }
+
+      const p = v.play();
+      if (p && p.catch) {
+        p.catch((err) => {
+          this.setStatus(`Play uyarısı (${key}): ${err.message}`, true);
+          if (onDone) onDone();
+        });
       }
     }
 
     openMenu(fromTime = 0) {
       if (this.state === 'open' || this.state === 'opening') return;
+      this.unlockAllVideos();
       this.haptic(12);
       this.setState('opening');
       this.setStatus('Açılıyor...');
-      this.loadClip('drop', fromTime, true, () => this.finishOpening());
+      this.playImmediate('drop', fromTime, () => this.finishOpening());
     }
 
     closeMenu() {
@@ -365,28 +365,26 @@
       clearTimeout(this.idleTimer);
       this.setState('closing');
       this.setStatus('Kapanıyor...');
-      this.loadClip('retract', 0, true, () => this.finishClosing());
+      this.playImmediate('retract', 0, () => this.finishClosing());
     }
 
-    triggerReact(index, href) {
-      if (this.pendingNav || this.state === 'reacting') return;
+    // Her dokunuşta beklemeden anında kumaş tepkisini yeniden tetikler
+    triggerReact(index) {
+      if (this.state === 'closed' || this.state === 'closing') return;
+      this.unlockAllVideos();
       clearTimeout(this.idleTimer);
       this.haptic(18);
       this.setState('reacting');
-      this.setStatus(`Dokunma Tepkisi (${CFG.items[index] ? CFG.items[index].label : 'Kumaş'})`);
-
-      if (href) {
-        this.pendingNav = { index, href };
-      }
-
-      this.loadClip('react', 0, true, () => this.finishReacting());
+      const lbl = (index >= 0 && CFG.items[index]) ? CFG.items[index].label : 'Kumaş';
+      this.setStatus(`Tepki: ${lbl}`);
+      this.playImmediate('react', 0, () => this.finishReacting());
     }
 
     resetIdleTimer() {
       clearTimeout(this.idleTimer);
       if (this.tuneOn) return;
       this.idleTimer = setTimeout(() => {
-        if (this.state === 'open') this.closeMenu();
+        if (this.state === 'open' || this.state === 'reacting') this.closeMenu();
       }, CFG.idleCloseSec * 1000);
     }
 
@@ -395,21 +393,26 @@
     }
 
     setupInteractions() {
+      let touchUsed = false;
+
+      // 1. Kapalıyken kama ucu etkileşimi
       this.tipZone.addEventListener('touchstart', (e) => {
+        touchUsed = true;
+        this.unlockAllVideos();
         if (this.state !== 'closed') return;
         this.dragStartY = e.touches[0].clientY;
         this.isDragging = true;
-        if (this.activeKey !== 'drop') this.loadClip('drop', 0.05, false);
-        else this.vid.pause();
+        this.activeKey = 'drop';
+        this.vids.drop.pause();
       }, { passive: true });
 
       this.tipZone.addEventListener('touchmove', (e) => {
         if (!this.isDragging || this.state !== 'closed') return;
         const dy = Math.max(0, e.touches[0].clientY - this.dragStartY);
-        const v = this.vid;
-        if (v.duration && this.activeKey === 'drop') {
+        const drop = this.vids.drop;
+        if (drop.duration) {
           const ratio = clamp(dy / 160, 0, 0.85);
-          v.currentTime = ratio * v.duration;
+          drop.currentTime = ratio * drop.duration;
           this.lastDrawnTime = -1;
         }
       }, { passive: true });
@@ -418,45 +421,66 @@
         if (!this.isDragging) return;
         this.isDragging = false;
         const dy = (e.changedTouches[0]?.clientY || this.dragStartY) - this.dragStartY;
+        const drop = this.vids.drop;
         if (dy > CFG.dragThresholdPx || dy < 8) {
-          this.openMenu(this.vid.currentTime || 0);
+          this.openMenu(drop.currentTime || 0);
         } else {
-          this.vid.currentTime = 0.05;
+          drop.currentTime = 0.05;
           this.lastDrawnTime = -1;
         }
       });
 
       this.tipZone.addEventListener('click', () => {
+        if (touchUsed) { touchUsed = false; return; }
+        this.unlockAllVideos();
         if (this.state === 'closed') this.openMenu(0);
       });
 
+      // 2. Açıkken üst noktaya veya üçgenin sivri ucuna dokununca kapatma
+      const handleCloseTap = (e) => {
+        e.stopPropagation();
+        if (this.state === 'open' || this.state === 'reacting') {
+          this.closeMenu();
+        }
+      };
+      this.closeTopZone.addEventListener('touchstart', (e) => { touchUsed = true; handleCloseTap(e); }, { passive: true });
+      this.closeTopZone.addEventListener('click', (e) => { if (touchUsed) { touchUsed = false; return; } handleCloseTap(e); });
+
+      this.closeTipZone.addEventListener('touchstart', (e) => { touchUsed = true; handleCloseTap(e); }, { passive: true });
+      this.closeTipZone.addEventListener('click', (e) => { if (touchUsed) { touchUsed = false; return; } handleCloseTap(e); });
+
+      // 3. Menü butonlarına dokununca anında tepki (sayfa yönlendirmesi kapalı)
+      this.btns.forEach((btn, idx) => {
+        btn.addEventListener('touchstart', (e) => {
+          touchUsed = true;
+          e.stopPropagation();
+          this.triggerReact(idx);
+        }, { passive: true });
+
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          btn.blur();
+          if (touchUsed) { touchUsed = false; return; }
+          this.triggerReact(idx);
+        });
+      });
+
+      // 4. Açıkken yukarı kaydırma veya boş kumaş alanına dokunma
       let menuTouchY = 0;
       this.wrap.addEventListener('touchstart', (e) => {
-        if (this.state === 'open') {
-          menuTouchY = e.touches[0].clientY;
-          this.resetIdleTimer();
+        if (this.state !== 'open' && this.state !== 'reacting') return;
+        menuTouchY = e.touches[0].clientY;
+        if (!e.target.closest('.menu-btn') && !e.target.closest('.close-top') && !e.target.closest('.close-tip')) {
+          this.triggerReact(-1);
         }
       }, { passive: true });
 
       this.wrap.addEventListener('touchend', (e) => {
-        if (this.state !== 'open') return;
-        if (e.target.closest('.menu-btn')) return;
-
+        if (this.state !== 'open' && this.state !== 'reacting') return;
         const dy = (e.changedTouches[0]?.clientY || menuTouchY) - menuTouchY;
         if (dy < -45) {
           this.closeMenu();
-          return;
         }
-        this.triggerReact(0, '');
-      });
-
-      this.btns.forEach((btn, idx) => {
-        btn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          btn.blur();
-          const item = CFG.items[idx];
-          this.triggerReact(idx, item.href);
-        });
       });
     }
 
@@ -465,6 +489,12 @@
       this.cv.style.filter = `drop-shadow(${CFG.shadowX}px ${CFG.shadowY}px ${CFG.shadowBlur}px rgba(0, 0, 0, ${CFG.shadowAlpha}))`;
       this.tipZone.style.top = (CFG.tipZoneTop * 100) + '%';
       this.tipZone.style.height = (CFG.tipZoneHeight * 100) + '%';
+
+      this.closeTopZone.style.top = '0%';
+      this.closeTopZone.style.height = (CFG.topCloseHeight * 100) + '%';
+
+      this.closeTipZone.style.top = (CFG.tipCloseTop * 100) + '%';
+      this.closeTipZone.style.height = (CFG.tipCloseHeight * 100) + '%';
 
       CFG.items.forEach((it, i) => {
         const b = this.btns[i];
@@ -477,7 +507,7 @@
     tick(now) {
       this._raf = requestAnimationFrame(this.tick);
       this.lastNow = now;
-      const v = this.vid;
+      const v = this.vids[this.activeKey];
       if (!v || v.readyState < 2) return;
 
       if (v.currentTime !== this.lastDrawnTime) {
@@ -513,7 +543,7 @@
           const isMin = root.classList.toggle('min');
           b.textContent = isMin ? '+' : '–';
         } else if (a === 'open') this.openMenu(0);
-        else if (a === 'react') this.triggerReact(0, '');
+        else if (a === 'react') this.triggerReact(0);
         else if (a === 'close') this.closeMenu();
         else if (a === 'dbg') {
           this.dbg = !this.dbg;
@@ -548,10 +578,14 @@
             <button data-act="dbg" class="${this.dbg ? 'act' : ''}">HAM VİDEO: ${this.dbg ? 'AÇIK' : 'KAPALI'}</button>
             <button data-act="reset">SIFIRLA</button>
           </div>
-          <h4>GENEL & GÖLGE & KEY</h4>
+          <h4>GENEL & KAPANMA ALANLARI</h4>
           ${sl('data-g="flagScale"', 'bayrak ölçek', 0.8, 1.9, 0.02, CFG.flagScale)}
           ${sl('data-g="idleCloseSec"', 'oto kapanma sn', 2, 20, 0.5, CFG.idleCloseSec)}
-          ${sl('data-g="tipZoneHeight"', 'kama uç boyu', 0.08, 0.4, 0.01, CFG.tipZoneHeight)}
+          ${sl('data-g="tipZoneHeight"', 'kapalı uç boyu', 0.08, 0.4, 0.01, CFG.tipZoneHeight)}
+          ${sl('data-g="topCloseHeight"', 'üst kapat boyu', 0.05, 0.3, 0.01, CFG.topCloseHeight)}
+          ${sl('data-g="tipCloseTop"', 'uç kapat üst%', 0.50, 0.85, 0.01, CFG.tipCloseTop)}
+          ${sl('data-g="tipCloseHeight"', 'uç kapat boyu', 0.08, 0.35, 0.01, CFG.tipCloseHeight)}
+          <h4>GÖLGE & KEY</h4>
           ${sl('data-g="shadowX"', 'gölge yatay', -15, 15, 1, CFG.shadowX)}
           ${sl('data-g="shadowY"', 'gölge dikey', 0, 20, 1, CFG.shadowY)}
           ${sl('data-g="shadowBlur"', 'gölge yumuşaklık', 0, 30, 1, CFG.shadowBlur)}
