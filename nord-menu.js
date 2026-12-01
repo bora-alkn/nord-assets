@@ -11,14 +11,15 @@
       react:   VIDEO_BASE + '/menu_react.mp4',
       retract: VIDEO_BASE + '/menu_retract.mp4'
     },
-    flagScale: 1.18,         // Bayrak büyütme oranı (1.0 = normal, 1.18 = %18 daha büyük)
+    flagScale: 1.18,
     idleCloseSec: 5,
     tipZoneTop: 0,
     tipZoneHeight: 0.27,
     dragThresholdPx: 35,
-    shadowBlur: 24,          // Daha belirgin yumuşak gölge
-    shadowY: 16,             // Gölge dikey derinliği
-    shadowAlpha: 0.65,       // Gölge koyuluğu
+    shadowX: 3,              // Kumaşa yakın yatay gölge kayması
+    shadowY: 6,              // Kumaşa yakın dikey gölge kayması
+    shadowBlur: 14,          // Daha net ve belirgin gölge kenarı
+    shadowAlpha: 0.78,       // Daha koyu, belirgin gölge
     keyLo: 0.12,
     keyHi: 0.24,
     spill: 0.9,
@@ -53,9 +54,11 @@
   .cv{
     position:absolute;inset:0;width:100%;height:100%;object-fit:contain;
     pointer-events:none;will-change:transform,filter;
-    transition:transform .28s cubic-bezier(.22,1,.36,1);
+    transform-origin:top center;
+    transition:transform .32s cubic-bezier(.22,1,.36,1);
   }
-  .cv.mirror{transform:scaleX(-1)}
+  .cv.nudge-1{transform:translateY(3px) rotate(-.6deg)}
+  .cv.nudge-2{transform:translateY(5px) rotate(.7deg)}
   .hit-layer{position:absolute;inset:0;pointer-events:none}
   .tip-zone{
     position:absolute;left:5%;right:5%;top:0;height:27%;
@@ -176,6 +179,10 @@
       }
     }
 
+    clearNudge() {
+      this.cv.classList.remove('nudge-1', 'nudge-2');
+    }
+
     completePendingNav() {
       clearTimeout(this.navFallbackTimer);
       if (!this.pendingNav) return;
@@ -212,9 +219,8 @@
         }
       });
 
-      // Kumaş tepki hareketi tamamen bittiğinde eğer sayfa yönlendirmesi bekliyorsa şimdi git
       react.addEventListener('ended', () => {
-        this.cv.classList.remove('mirror');
+        this.clearNudge();
         if (this.pendingNav) {
           this.completePendingNav();
           return;
@@ -314,17 +320,21 @@
     closeMenu() {
       if (this.state === 'closed' || this.state === 'closing') return;
       clearTimeout(this.idleTimer);
-      this.cv.classList.remove('mirror');
+      this.clearNudge();
       this.setState('closing');
       this.playClip('retract', 0);
     }
 
     triggerReact(index, href) {
-      if (this.pendingNav) return; // Çift tıklamada yönlendirmeyi kilitle
+      if (this.pendingNav) return;
       clearTimeout(this.idleTimer);
       clearTimeout(this.navFallbackTimer);
       this.haptic(18);
-      this.cv.classList.toggle('mirror', index >= 1);
+      this.clearNudge();
+      // Aynalama yerine yönü bozmayan mikro kumaş esnemesi
+      if (index === 1) this.cv.classList.add('nudge-1');
+      else if (index >= 2) this.cv.classList.add('nudge-2');
+
       this.setState('reacting');
 
       if (href) {
@@ -417,7 +427,7 @@
 
     applyLayout() {
       this.wrap.style.transform = `scale(${CFG.flagScale})`;
-      this.cv.style.filter = `drop-shadow(0px ${CFG.shadowY}px ${CFG.shadowBlur}px rgba(0, 0, 0, ${CFG.shadowAlpha}))`;
+      this.cv.style.filter = `drop-shadow(${CFG.shadowX}px ${CFG.shadowY}px ${CFG.shadowBlur}px rgba(0, 0, 0, ${CFG.shadowAlpha}))`;
       this.tipZone.style.top = (CFG.tipZoneTop * 100) + '%';
       this.tipZone.style.height = (CFG.tipZoneHeight * 100) + '%';
 
@@ -505,8 +515,9 @@
           ${sl('data-g="flagScale"', 'bayrak ölçek', 0.8, 1.6, 0.02, CFG.flagScale)}
           ${sl('data-g="idleCloseSec"', 'oto kapanma sn', 2, 15, 0.5, CFG.idleCloseSec)}
           ${sl('data-g="tipZoneHeight"', 'kama uç boyu', 0.08, 0.4, 0.01, CFG.tipZoneHeight)}
-          ${sl('data-g="shadowBlur"', 'gölge yumuşaklık', 0, 40, 1, CFG.shadowBlur)}
-          ${sl('data-g="shadowY"', 'gölge dikey', 0, 30, 1, CFG.shadowY)}
+          ${sl('data-g="shadowX"', 'gölge yatay', -15, 15, 1, CFG.shadowX)}
+          ${sl('data-g="shadowY"', 'gölge dikey', 0, 20, 1, CFG.shadowY)}
+          ${sl('data-g="shadowBlur"', 'gölge yumuşaklık', 0, 30, 1, CFG.shadowBlur)}
           ${sl('data-g="shadowAlpha"', 'gölge koyuluk', 0, 1, 0.05, CFG.shadowAlpha)}
           ${sl('data-g="keyLo"', 'yeşil alt eşik', 0.02, 0.4, 0.01, CFG.keyLo)}
           ${sl('data-g="keyHi"', 'yeşil üst eşik', 0.05, 0.6, 0.01, CFG.keyHi)}
