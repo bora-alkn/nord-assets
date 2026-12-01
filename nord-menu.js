@@ -1,0 +1,463 @@
+/* NORD VANGARD Mobil Flama Menü | Wix Studio Custom Element | tag name: nord-menu */
+/* UYARI: jsDelivr 20 MB üstü dosya sunmaz; her güncellemede yeni Release aç ve Wix'teki URL'de sürümü değiştir. */
+(() => {
+  'use strict';
+  if (customElements.get('nord-menu')) return;
+
+  const BASE = (() => {
+    try {
+      const sc = document.currentScript || [...document.scripts].reverse().find(x => /nord-menu\.js/.test(x.src));
+      if (sc && sc.src) return sc.src.replace(/\/nord-menu\.js.*$/, '');
+    } catch (e) {}
+    return 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@4.4';
+  })();
+
+  // ───────── FLAMA MENÜ AYARLARI ─────────
+  const CFG = {
+    videos: {
+      drop:    BASE + '/video/menu_drop.mp4',
+      react:   BASE + '/video/menu_react.mp4',
+      retract: BASE + '/video/menu_retract.mp4'
+    },
+    idleCloseSec: 5.0,       // Dokunulmadığında otomatik kapanma süresi (sn)
+    tipZoneTop: 0.00,        // Kapalıyken kama ucunun dokunma başlangıcı (0 - 1)
+    tipZoneHeight: 0.22,     // Kapalıyken kama ucunun dokunma yüksekliği (0 - 1)
+    dragThresholdPx: 35,     // Sürükleyerek açma/kapama eşiği (px)
+    shadowBlur: 18,          // Dinamik gölge yumuşaklığı (px)
+    shadowY: 12,             // Dinamik gölge dikey kayması (px)
+    shadowAlpha: 0.42,       // Dinamik gölge koyuluğu (0 - 1)
+
+    // WebGL Yeşil Perde (Chroma-Key) Ayarları
+    keyLo: 0.12,
+    keyHi: 0.24,
+    spill: 0.90,
+
+    // 3 Menü Başlığı (top ve height değerleri flama görseli üzerindeki yüzdelik konumdur; ?tune=1 ile ayarlanabilir)
+    items: [
+      { id: 'item1', label: 'ÜRÜNLER',    href: '/urunler',    top: 0.24, height: 0.14 },
+      { id: 'item2', label: 'HİKAYEMİZ',  href: '/hikayemiz',  top: 0.41, height: 0.14 },
+      { id: 'item3', label: 'İLETİŞİM',   href: '/iletisim',   top: 0.58, height: 0.14 }
+    ]
+  };
+
+  const DEF_CFG = JSON.stringify(CFG);
+  const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
+
+  const CSS = `
+  :host{display:block;position:relative;width:100%;height:100%;overflow:visible;background:transparent;user-select:none;-webkit-user-select:none;touch-action:pan-x}
+  *{box-sizing:border-box}
+  .wrap{position:relative;width:100%;height:100%;overflow:visible;pointer-events:none}
+  .cv{
+    position:absolute;inset:0;width:100%;height:100%;object-fit:contain;
+    pointer-events:none;will-change:transform,filter;
+    transition:transform .28s cubic-bezier(.22,1,.36,1);
+  }
+  .cv.mirror{transform:scaleX(-1)}
+  .hit-layer{position:absolute;inset:0;pointer-events:none}
+  .tip-zone{
+    position:absolute;left:10%;right:10%;top:0;height:22%;
+    pointer-events:auto;cursor:pointer;touch-action:none;
+    background:transparent;
+  }
+  .menu-btn{
+    position:absolute;left:12%;right:12%;
+    pointer-events:none;opacity:0;cursor:pointer;
+    background:transparent;border:none;padding:0;
+    transition:background .15s ease;
+  }
+  .wrap.open .menu-btn{pointer-events:auto}
+  .wrap.open .tip-zone{pointer-events:none}
+
+  /* Debug / Tune Görünümü */
+  .wrap.tune-mode .tip-zone{background:rgba(42,168,107,.25);border:1px dashed #2aa86b}
+  .wrap.tune-mode .menu-btn{opacity:1;background:rgba(255,157,110,.25);border:1px dashed #ff9d6e;color:#fff;font:700 10px/1 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;text-shadow:0 1px 3px #000}
+
+  .tune{position:fixed;bottom:8px;left:8px;right:8px;max-height:52vh;z-index:9999;display:flex;flex-direction:column;background:rgba(10,12,14,.94);color:#eaf0f3;font:11px/1.3 system-ui,sans-serif;border:1px solid #2f3a42;border-radius:8px;pointer-events:auto}
+  .tune.min{max-height:none;right:auto;width:auto}
+  .tune.min .tb{display:none}
+  .th{display:flex;justify-content:flex-start;align-items:center;gap:8px;padding:8px 10px;font-weight:700;letter-spacing:.1em}
+  .th button[data-act="min"]{min-width:26px;font-weight:700;font-size:13px;line-height:1;padding:4px 7px}
+  .tb{overflow:auto;padding:0 10px 12px}
+  .tune h4{margin:12px 0 6px;font-size:10px;letter-spacing:.18em;color:#9fb7c6}
+  .tune label{display:grid;grid-template-columns:92px 1fr 40px;gap:6px;align-items:center;margin:3px 0}
+  .tune input[type=range]{width:100%;margin:0}
+  .tune output{text-align:right;color:#9fb7c6}
+  .tune button{padding:5px 8px;font-size:10px;letter-spacing:.08em;background:#2b333a;color:#eaf0f3;border:1px solid #46525c;cursor:pointer}
+  .tune .row{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+  .lc{border:1px solid #2f3a42;padding:6px 8px;margin:6px 0}
+  `;
+
+  class NordMenu extends HTMLElement {
+    connectedCallback() {
+      if (!this.built) { this.built = true; this.build(); }
+      this.lastNow = performance.now();
+      this._raf = requestAnimationFrame(this.tick);
+    }
+    disconnectedCallback() {
+      cancelAnimationFrame(this._raf);
+      clearTimeout(this.idleTimer);
+    }
+
+    build() {
+      const r = this.attachShadow({ mode: 'open' });
+      r.innerHTML = `<style>${CSS}</style>
+      <div class="wrap">
+        <canvas class="cv"></canvas>
+        <div class="hit-layer">
+          <div class="tip-zone" title="Menüyü Aç"></div>
+          ${CFG.items.map((it, i) => `<button class="menu-btn" data-i="${i}">${it.label}</button>`).join('')}
+        </div>
+      </div>`;
+
+      this.wrap = r.querySelector('.wrap');
+      this.cv = r.querySelector('.cv');
+      this.tipZone = r.querySelector('.tip-zone');
+      this.btns = [...r.querySelectorAll('.menu-btn')];
+
+      // 3 Video Oynatıcıyı Önceden Hazırla (Sıfır Geçiş Gecikmesi İçin)
+      this.vids = {};
+      ['drop', 'react', 'retract'].forEach((key) => {
+        const v = document.createElement('video');
+        v.muted = true; v.defaultMuted = true; v.playsInline = true;
+        v.preload = 'auto'; v.crossOrigin = 'anonymous';
+        v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
+        v.src = CFG.videos[key];
+        v.style.cssText = 'position:absolute;width:1px;height:1px;opacity:0;pointer-events:none';
+        r.appendChild(v);
+        this.vids[key] = v;
+      });
+
+      this.activeKey = 'drop';
+      this.state = 'closed'; // 'closed' | 'opening' | 'open' | 'reacting' | 'closing' | 'dragging'
+      this.lastDrawnTime = -1;
+      this.idleTimer = null;
+      this.dragStartY = 0;
+      this.isDragging = false;
+
+      this.setupVideoEvents();
+      this.setupGL();
+      this.setupInteractions();
+      this.applyLayout();
+
+      this.tuneOn = /[?&]tune/.test(location.search);
+      if (this.tuneOn) {
+        this.wrap.classList.add('tune-mode');
+        this.initTune();
+      }
+
+      this.tick = this.tick.bind(this);
+    }
+
+    setupVideoEvents() {
+      const { drop, react, retract } = this.vids;
+
+      drop.addEventListener('loadedmetadata', () => {
+        this.cv.width = drop.videoWidth || 540;
+        this.cv.height = drop.videoHeight || 960;
+        drop.currentTime = 0;
+      });
+
+      drop.addEventListener('ended', () => {
+        if (this.state === 'opening') {
+          this.setState('open');
+          this.resetIdleTimer();
+        }
+      });
+
+      react.addEventListener('ended', () => {
+        this.cv.classList.remove('mirror');
+        if (this.state === 'reacting') {
+          this.setState('open');
+          this.resetIdleTimer();
+        }
+      });
+
+      retract.addEventListener('ended', () => {
+        if (this.state === 'closing') {
+          this.activeKey = 'drop';
+          drop.currentTime = 0;
+          this.setState('closed');
+        }
+      });
+    }
+
+    setupGL() {
+      const gl = this.cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false });
+      if (!gl) return;
+      const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+      const prog = gl.createProgram();
+      gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,1.-(p.y*.5+.5));gl_Position=vec4(p,0.,1.);}'));
+      gl.attachShader(prog, sh(gl.FRAGMENT_SHADER,
+        'precision mediump float;varying vec2 v;uniform sampler2D t;uniform vec3 k;' +
+        'vec2 cc(vec3 c){return vec2(-0.169*c.r-0.331*c.g+0.5*c.b,0.5*c.r-0.419*c.g-0.081*c.b);}' +
+        'void main(){' +
+        'vec4 c=texture2D(t,v);' +
+        'vec3 kc=(texture2D(t,vec2(.04,.04)).rgb+texture2D(t,vec2(.96,.04)).rgb+texture2D(t,vec2(.04,.96)).rgb+texture2D(t,vec2(.96,.96)).rgb)*.25;' +
+        'float d=length(cc(c.rgb)-cc(kc));' +
+        'float a=smoothstep(k.x,k.y,d);' +
+        'a=a<.05?0.:a;' +
+        'float m=max(c.r,c.b);' +
+        'c.g=mix(c.g,min(c.g,m),k.z);' +
+        'gl_FragColor=vec4(c.rgb*a,a);}'));
+      gl.linkProgram(prog); gl.useProgram(prog);
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(prog, 'p');
+      gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.uniform1i(gl.getUniformLocation(prog, 't'), 0);
+      this.uK = gl.getUniformLocation(prog, 'k');
+      this.gl = gl;
+    }
+
+    draw() {
+      const gl = this.gl, v = this.vids[this.activeKey];
+      if (!gl || !v || v.readyState < 2 || !v.videoWidth) return;
+      if (this.cv.width !== v.videoWidth) { this.cv.width = v.videoWidth; this.cv.height = v.videoHeight; }
+      try {
+        gl.uniform3f(this.uK, CFG.keyLo, CFG.keyHi, CFG.spill);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, v);
+        gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
+        gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      } catch (e) {}
+    }
+
+    setState(next) {
+      this.state = next;
+      this.wrap.classList.toggle('open', next === 'open' || next === 'reacting');
+    }
+
+    playClip(key, startTime = 0) {
+      Object.values(this.vids).forEach(v => { if (!v.paused) v.pause(); });
+      this.activeKey = key;
+      const v = this.vids[key];
+      v.currentTime = startTime;
+      this.lastDrawnTime = -1;
+      v.play().catch(() => {});
+    }
+
+    openMenu(fromTime = 0) {
+      if (this.state === 'open' || this.state === 'opening') return;
+      this.haptic(12);
+      this.setState('opening');
+      this.playClip('drop', fromTime);
+    }
+
+    closeMenu() {
+      if (this.state === 'closed' || this.state === 'closing') return;
+      clearTimeout(this.idleTimer);
+      this.cv.classList.remove('mirror');
+      this.setState('closing');
+      this.playClip('retract', 0);
+    }
+
+    triggerReact(index, href) {
+      clearTimeout(this.idleTimer);
+      this.haptic(18);
+      // Alt butonlara dokunulduğunda organik farklılık için aynalama uygula
+      this.cv.classList.toggle('mirror', index >= 1);
+      this.setState('reacting');
+      this.playClip('react', 0);
+
+      // Kumaş tepkisini kullanıcıya gösterdikten 380ms sonra sayfaya yönlendir
+      if (href) {
+        setTimeout(() => {
+          this.dispatchEvent(new CustomEvent('nord-nav', { detail: { index, href }, bubbles: true, composed: true }));
+          location.href = href;
+        }, 380);
+      }
+    }
+
+    resetIdleTimer() {
+      clearTimeout(this.idleTimer);
+      if (this.tuneOn) return;
+      this.idleTimer = setTimeout(() => {
+        if (this.state === 'open') this.closeMenu();
+      }, CFG.idleCloseSec * 1000);
+    }
+
+    haptic(ms = 15) {
+      try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {}
+    }
+
+    setupInteractions() {
+      // 1. Kama Ucu: Tıklama & Aşağı Sürükleme (Touch Scrubbing)
+      this.tipZone.addEventListener('touchstart', (e) => {
+        if (this.state !== 'closed') return;
+        this.dragStartY = e.touches[0].clientY;
+        this.isDragging = true;
+        this.activeKey = 'drop';
+        this.vids.drop.pause();
+      }, { passive: true });
+
+      this.tipZone.addEventListener('touchmove', (e) => {
+        if (!this.isDragging || this.state !== 'closed') return;
+        const dy = Math.max(0, e.touches[0].clientY - this.dragStartY);
+        const drop = this.vids.drop;
+        if (drop.duration) {
+          const ratio = clamp(dy / 160, 0, 0.85);
+          drop.currentTime = ratio * drop.duration;
+          this.lastDrawnTime = -1;
+        }
+      }, { passive: true });
+
+      this.tipZone.addEventListener('touchend', (e) => {
+        if (!this.isDragging) return;
+        this.isDragging = false;
+        const dy = (e.changedTouches[0]?.clientY || this.dragStartY) - this.dragStartY;
+        const drop = this.vids.drop;
+        if (dy > CFG.dragThresholdPx || dy < 8) {
+          // Yeterince sürüklendiyse veya doğrudan tıklandıysa kalan yerden açılmayı tamamla
+          this.openMenu(drop.currentTime || 0);
+        } else {
+          // Çok az çekilip bırakıldıysa geri kapat
+          drop.currentTime = 0;
+          this.lastDrawnTime = -1;
+        }
+      });
+
+      this.tipZone.addEventListener('click', () => {
+        if (this.state === 'closed') this.openMenu(0);
+      });
+
+      // 2. Açık Menü Üzerinde Dokunma Tepkisi & Yukarı Kaydırarak Kapatma
+      let menuTouchY = 0;
+      this.wrap.addEventListener('touchstart', (e) => {
+        if (this.state === 'open') {
+          menuTouchY = e.touches[0].clientY;
+          this.resetIdleTimer();
+        }
+      }, { passive: true });
+
+      this.wrap.addEventListener('touchend', (e) => {
+        if (this.state !== 'open') return;
+        const dy = (e.changedTouches[0]?.clientY || menuTouchY) - menuTouchY;
+        // Kullanıcı parmağını yukarı doğru iterse flamayı kapat
+        if (dy < -45) {
+          this.closeMenu();
+          return;
+        }
+        // Butonların dışındaki boş kumaş alanına dokunulursa sadece fizik tepkisi ver
+        if (!e.target.closest('.menu-btn')) {
+          this.triggerReact(0, '');
+        }
+      });
+
+      // 3. 3 İşlemeli Menü Başlığı Butonları
+      this.btns.forEach((btn, idx) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const item = CFG.items[idx];
+          this.triggerReact(idx, item.href);
+        });
+      });
+    }
+
+    applyLayout() {
+      this.cv.style.filter = `drop-shadow(0px ${CFG.shadowY}px ${CFG.shadowBlur}px rgba(0, 0, 0, ${CFG.shadowAlpha}))`;
+      this.tipZone.style.top = (CFG.tipZoneTop * 100) + '%';
+      this.tipZone.style.height = (CFG.tipZoneHeight * 100) + '%';
+
+      CFG.items.forEach((it, i) => {
+        const b = this.btns[i];
+        if (!b) return;
+        b.style.top = (it.top * 100) + '%';
+        b.style.height = (it.height * 100) + '%';
+      });
+    }
+
+    tick(now) {
+      this._raf = requestAnimationFrame(this.tick);
+      this.lastNow = now;
+      const v = this.vids[this.activeKey];
+      if (v && v.currentTime !== this.lastDrawnTime) {
+        this.draw();
+        this.lastDrawnTime = v.currentTime;
+      }
+    }
+
+    // ───────── Canlı Buton & Key Ayar Paneli (?tune=1) ─────────
+    initTune() {
+      const root = document.createElement('div');
+      root.className = 'tune';
+      this.wrap.appendChild(root);
+      this.tuneRoot = root;
+
+      root.addEventListener('input', (e) => {
+        const t = e.target, d = t.dataset, val = +t.value;
+        if (d.g) {
+          CFG[d.g] = val;
+          this.lastDrawnTime = -1;
+          this.applyLayout();
+        } else if (d.idx != null) {
+          CFG.items[+d.idx][d.f] = val;
+          this.applyLayout();
+        }
+        if (t.nextElementSibling) t.nextElementSibling.textContent = val.toFixed(2);
+      });
+
+      root.addEventListener('click', (e) => {
+        const b = e.target.closest('button');
+        if (!b) return;
+        const a = b.dataset.act;
+        if (a === 'min') {
+          const isMin = root.classList.toggle('min');
+          b.textContent = isMin ? '+' : '–';
+        } else if (a === 'open') this.openMenu(0);
+        else if (a === 'react') this.triggerReact(0, '');
+        else if (a === 'close') this.closeMenu();
+        else if (a === 'copy') {
+          const txt = JSON.stringify(CFG);
+          (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).catch(() => prompt('Kopyala:', txt));
+          b.textContent = 'KOPYALANDI'; setTimeout(() => { b.textContent = 'KOPYALA'; }, 1500);
+        } else if (a === 'reset') {
+          Object.assign(CFG, JSON.parse(DEF_CFG));
+          this.applyLayout();
+          this.renderTune();
+        }
+      });
+
+      this.renderTune();
+    }
+
+    renderTune() {
+      const isMin = this.tuneRoot.classList.contains('min');
+      const sl = (attrs, name, a, b, st, v) => `<label>${name}<input type="range" ${attrs} min="${a}" max="${b}" step="${st}" value="${v}"><output>${(+v).toFixed(2)}</output></label>`;
+      this.tuneRoot.innerHTML = `
+        <div class="th"><button data-act="min">${isMin ? '+' : '–'}</button><span>FLAMA MENÜ AYARI</span><button data-act="copy">KOPYALA</button></div>
+        <div class="tb">
+          <div class="row">
+            <button data-act="open">AÇ</button>
+            <button data-act="react">TEPKİ</button>
+            <button data-act="close">KAPAT</button>
+            <button data-act="reset">SIFIRLA</button>
+          </div>
+          <h4>GENEL & GÖLGE & KEY</h4>
+          ${sl('data-g="idleCloseSec"', 'oto kapanma sn', 2, 15, 0.5, CFG.idleCloseSec)}
+          ${sl('data-g="tipZoneHeight"', 'kama uç boyu', 0.08, 0.4, 0.01, CFG.tipZoneHeight)}
+          ${sl('data-g="shadowBlur"', 'gölge yumuşaklık', 0, 40, 1, CFG.shadowBlur)}
+          ${sl('data-g="shadowY"', 'gölge dikey', 0, 30, 1, CFG.shadowY)}
+          ${sl('data-g="shadowAlpha"', 'gölge koyuluk', 0, 1, 0.05, CFG.shadowAlpha)}
+          ${sl('data-g="keyLo"', 'yeşil alt eşik', 0.02, 0.4, 0.01, CFG.keyLo)}
+          ${sl('data-g="keyHi"', 'yeşil üst eşik', 0.05, 0.6, 0.01, CFG.keyHi)}
+          ${sl('data-g="spill"', 'yeşil sızıntı', 0, 1, 0.05, CFG.spill)}
+          <h4>BUTON KONUMLARI (Görseldeki Yazılara Hizala)</h4>
+          ${CFG.items.map((it, i) => `
+            <div class="lc">
+              <b>${i + 1}. ${it.label}</b>
+              ${sl(`data-idx="${i}" data-f="top"`, 'üstten %', 0.05, 0.85, 0.01, it.top)}
+              ${sl(`data-idx="${i}" data-f="height"`, 'yükseklik %', 0.05, 0.30, 0.01, it.height)}
+            </div>`).join('')}
+        </div>`;
+    }
+  }
+
+  customElements.define('nord-menu', NordMenu);
+})();
