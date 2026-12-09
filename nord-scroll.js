@@ -81,31 +81,22 @@
     pointer-events:auto;
   }
 
-  /* STANDART BOYUTLU VE TIKLANDIĞINDA ÖNE GELEN PANEL */
+  `;
+
+  const TUNE_CSS = `
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   .tune{
-    position:fixed;left:0;right:0;bottom:0;
-    width:100vw;max-width:100vw;
-    transform:none !important;
-    height:44vh;max-height:44vh;
-    z-index:2147483640;
+    position:relative;width:100%;height:44vh;max-height:44vh;
     display:flex;flex-direction:column;
     background:#10151b;color:#f2f6fa;
     font:13px/1.35 system-ui,-apple-system,sans-serif;
     border-top:2px solid #38bdf8;
     border-radius:14px 14px 0 0;
     box-shadow:0 -8px 24px rgba(0,0,0,.75);
-    pointer-events:auto;
-    touch-action:pan-y;
-    overflow:hidden;
+    pointer-events:auto;touch-action:pan-y;overflow:hidden;
   }
-  .tune.top-panel{z-index:2147483647}
-  .tune.min{
-    height:auto;max-height:none;
-    width:auto;max-width:92vw;
-    left:10px;right:auto;bottom:10px;
-    border:1px solid #38bdf8;border-radius:10px;
-  }
-  .tune.min .tb{display:none}
+  .tune.min{height:52px;max-height:52px;border:1px solid #38bdf8;border-radius:10px;cursor:pointer}
+  .tune.min .tb,.tune.min .status-bar{display:none}
   .th{
     display:flex;align-items:center;justify-content:space-between;gap:8px;
     padding:8px 12px;background:#182029;
@@ -118,11 +109,16 @@
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   }
   .th-btns{display:flex;gap:6px;flex-shrink:0}
+  .status-bar{
+    padding:5px 14px;background:#151d25;color:#7ee2b8;
+    font-size:11px;border-bottom:1px solid #263340;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:0;
+  }
+  .status-bar.err{color:#ff897d}
   .tb{
     flex:1 1 auto;width:100%;
     overflow-y:auto;overflow-x:hidden;
-    -webkit-overflow-scrolling:touch;
-    overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;overscroll-behavior:contain;
     touch-action:pan-y;
     padding:10px 16px 110px 16px;
   }
@@ -149,7 +145,9 @@
     border:1px solid #475569;border-radius:7px;
     cursor:pointer;min-height:34px;
   }
+  .tune button.act{background:#2aa86b;border-color:#2aa86b;color:#08140d}
   .tune button:active{background:#38bdf8;color:#081018}
+  .tune .row{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
   .lc{
     background:#161e27;border:1px solid #293644;border-radius:10px;
     padding:10px 12px;margin:12px 0;width:100%;
@@ -157,15 +155,57 @@
   .lc-title{display:block;margin-bottom:6px;color:#fdba74;font-weight:700;font-size:12px}
   `;
 
-  function bringPanelToFront(panelEl) {
-    document.querySelectorAll('nord-menu, nord-scroll').forEach((host) => {
-      if (host.shadowRoot) {
-        const p = host.shadowRoot.querySelector('.tune');
-        if (p) p.classList.remove('top-panel');
-      }
-    });
-    panelEl.classList.add('top-panel');
-  }
+  // ── Ortak ayar paneli yöneticisi (nord-menu.js ve nord-scroll.js aynı kodu taşır, hangisi önce yüklenirse o kurar) ──
+  // Paneller <body>'ye taşınır: Wix'in kapsayıcılarından (sticky, transform, z-index) etkilenmez, hep aynı boyutta ve en üstte durur.
+  // Aynı anda tek panel açık kalır; diğerleri başlık çubuğu olarak açık panelin üstünde dizilir. Çubuğa dokununca o panel açılır.
+  const dock = (() => {
+    const g = window.__nordDock || (window.__nordDock = { items: [], active: null, z: 2147483000 });
+    if (g.mount) return g;
+    const BAR = 52, GAP = 4;
+    g.layout = () => {
+      const E = Math.round(innerHeight * 0.44);
+      const act = g.items.find((i) => i.id === g.active && !i.collapsed);
+      const safe = 'env(safe-area-inset-bottom,0px)';
+      let y = 0;
+      g.items.forEach((i) => {
+        i.panel.classList.toggle('min', i !== act);
+        const b = i.panel.querySelector('[data-act="min"]');
+        if (b) b.textContent = i === act ? '–' : '+';
+      });
+      if (act) { act.host.style.bottom = safe; y = E + GAP; }
+      g.items.filter((i) => i !== act).forEach((i) => {
+        i.host.style.bottom = `calc(${y}px + ${safe})`;
+        y += BAR + GAP;
+      });
+    };
+    g.mount = ({ id, css }) => {
+      const host = document.createElement('div');
+      host.dataset.nordTune = id;
+      host.style.cssText = 'position:fixed;right:0;width:min(100vw,520px);pointer-events:none;';
+      host.style.zIndex = ++g.z;
+      const sh = host.attachShadow({ mode: 'open' });
+      sh.innerHTML = `<style>${css}</style><div class="tune"></div>`;
+      const panel = sh.querySelector('.tune');
+      document.body.appendChild(host);
+      g.items.push({ id, host, panel, collapsed: false });
+      if (g.active == null) g.active = id;
+      if (!g.rz) { g.rz = true; addEventListener('resize', g.layout); }
+      g.layout();
+      return panel;
+    };
+    g.raise = (id) => { const i = g.items.find((x) => x.id === id); if (i) i.host.style.zIndex = ++g.z; };
+    g.activate = (id) => {
+      const i = g.items.find((x) => x.id === id);
+      if (!i) return;
+      g.active = id; i.collapsed = false; i.host.style.zIndex = ++g.z; g.layout();
+    };
+    g.toggle = (id) => {
+      const i = g.items.find((x) => x.id === id);
+      if (!i) return;
+      if (g.active === id && !i.collapsed) { i.collapsed = true; g.layout(); } else g.activate(id);
+    };
+    return g;
+  })();
 
   class NordScroll extends HTMLElement {
     connectedCallback() {
@@ -334,12 +374,10 @@
     }
 
     initTune() {
-      const root = document.createElement('div');
-      root.className = 'tune top-panel';
-      this.shadowRoot.appendChild(root);
+      const root = dock.mount({ id: 'scroll', css: TUNE_CSS });
       this.tuneRoot = root;
 
-      const focusSelf = () => bringPanelToFront(root);
+      const focusSelf = () => dock.raise('scroll');
       root.addEventListener('touchstart', (e) => { focusSelf(); e.stopPropagation(); }, { passive: true });
       root.addEventListener('touchmove', (e) => { e.stopPropagation(); }, { passive: true });
       root.addEventListener('mousedown', focusSelf);
@@ -359,14 +397,12 @@
       });
 
       root.addEventListener('click', (e) => {
-        focusSelf();
         const b = e.target.closest('button');
+        if (b && b.dataset.act === 'min') { dock.toggle('scroll'); return; }
+        dock.activate('scroll');
         if (!b) return;
         const a = b.dataset.act;
-        if (a === 'min') {
-          const isMin = root.classList.toggle('min');
-          b.textContent = isMin ? '+' : '–';
-        } else if (a === 'copy') {
+        if (a === 'copy') {
           const txt = JSON.stringify(CFG);
           (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).catch(() => prompt('Kopyala:', txt));
           b.textContent = 'KOPYALANDI';
