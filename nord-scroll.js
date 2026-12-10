@@ -20,8 +20,9 @@
     slopeDeg: 16.3,
     charX: 0.26,
 
-    // Açılış & İki Adımlı Akıcı Geçiş Ayarları
-    introWalkSec: 1.6,
+    // Açılış (İntro) & İki Adımlı Akıcı Geçiş Ayarları
+    introWalkSec: 1.0,   // Soldan ekrana yürüme süresi (normal tempo)
+    introClipSec: 0.85,  // Videodan oynatılacak tek adımlık kesit süresi (sn)
     cruiseStepSec: 1.35,
 
     // Kart Görseli, Zamanlama, Blur & Oval Buton Ayarları
@@ -75,6 +76,12 @@
     cardOutDist: 0.64,
     btnGapTop: 2,
     btnOffsetX: -4,
+    // Mobil Dünya Grubu (far + fog + ground + front + products + chars — ürün kartları hariç)
+    worldGroup: {
+      x: 0,      // Yatay kaydırma (-0.5 ile +0.5 ekran genişliği oranı)
+      y: 0,      // Dikey kaydırma (-0.5 ile +0.5 ekran yüksekliği oranı)
+      scale: 1   // Grup ölçeği (0.5 ile 1.6)
+    },
     layers: {
       far:      { y: 0.17,  size: 0.505, opacity: 0.7, tilt: 1,    vis: true },
       fog:      { y: 0.455, size: 0.415, opacity: 1,   tilt: 1,    vis: true },
@@ -98,8 +105,6 @@
   const D = CFG.video.duration;
   const FIRST_T = PRODUCTS[0].t; // 1. ürün kartı durağı (5 sn)
 
-  // 1. ürün kartından sonraki 2 adımlı durak noktaları:
-  // 1. ürün (5) -> ara nokta (9) -> 2. ürün (13) -> ara nokta (17) -> 3. ürün (21) -> ara nokta (24.5) -> 4. ürün (28) -> çıkış (32)
   const CRUISE_STOPS = (() => {
     const stops = [];
     for (let i = 0; i < PRODUCTS.length - 1; i++) {
@@ -115,7 +120,7 @@
   const STRIPS = ['far', 'fog', 'ground', 'front'];
   const MOVERS = ['far', 'fog', 'ground', 'front', 'products'];
   const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
-  const easeOutCubic = (u) => 1 - Math.pow(1 - u, 3);
+  const easeOutSine = (u) => Math.sin((u * Math.PI) * 0.5);
   const easeInOutSine = (u) => -(Math.cos(Math.PI * u) - 1) * 0.5;
 
   const STEP = 1 / 30, N = Math.ceil(D / STEP), POS = new Float32Array(N + 1);
@@ -142,6 +147,7 @@
     position:absolute;inset:0;overflow:hidden;background:transparent;color:var(--fg);font-family:'Helvetica Neue',Helvetica,Arial,sans-serif}
   .stage[data-theme=dark]{--bg:transparent;--fg:#eaf0f3;--acc:#9fb7c6;--sub:#c3d0d8;--stroke:rgba(234,240,243,.38);--b1:#eaf0f3;--b1t:#0b0f12;--veil:none}
   .scene{position:absolute;inset:0;background:transparent;will-change:filter,opacity}
+  .world-group{position:absolute;inset:0;background:transparent;transform-origin:50% 60%;will-change:transform}
   .lw{position:absolute;inset:0;pointer-events:none;background:transparent}
   .strip{position:absolute;left:0;will-change:transform;background-color:transparent}
 
@@ -286,7 +292,7 @@
   .tune .sl-row.plain{margin:8px 0}
   `;
 
-  // ── Ortak ayar paneli yöneticisi (nord-menu.js ve nord-scroll.js aynı kodu taşır, hangisi önce yüklenirse o kurar) ──
+  // ── Ortak ayar paneli yöneticisi ──
   const dock = (() => {
     const g = window.__nordDock || (window.__nordDock = { items: [], active: null, z: 2147483000 });
     if (g.mount) return g;
@@ -369,7 +375,8 @@
         cardInDist: m ? MOB.cardInDist : CFG.cardInDist,
         cardOutDist: m ? MOB.cardOutDist : CFG.cardOutDist,
         btnGapTop: m ? MOB.btnGapTop : CFG.btnGapTop,
-        btnOffsetX: m ? MOB.btnOffsetX : CFG.btnOffsetX
+        btnOffsetX: m ? MOB.btnOffsetX : CFG.btnOffsetX,
+        worldGroup: m ? MOB.worldGroup : { x: 0, y: 0, scale: 1 }
       };
     }
     layerCfg(id) {
@@ -385,12 +392,14 @@
       r.innerHTML = `<style>${CSS}</style>
       <div class="stage" data-theme="${CFG.theme}">
         <div class="scene">
-          ${strip('far')}
-          ${strip('fog')}
-          ${strip('ground')}
-          <div class="lw" data-l="products">${P.map(p => `<img class="prod" alt="" src="${p.img}">`).join('')}</div>
-          <div class="lw" data-l="chars"><div class="shadow"></div><canvas class="cv"></canvas></div>
-          ${strip('front')}
+          <div class="world-group">
+            ${strip('far')}
+            ${strip('fog')}
+            ${strip('ground')}
+            <div class="lw" data-l="products">${P.map(p => `<img class="prod" alt="" src="${p.img}">`).join('')}</div>
+            <div class="lw" data-l="chars"><div class="shadow"></div><canvas class="cv"></canvas></div>
+            ${strip('front')}
+          </div>
         </div>
         <div class="veil"></div>
         <div class="cards">${P.map((p, i) => `
@@ -406,7 +415,8 @@
       </div>`;
 
       const q = (s) => r.querySelector(s), qa = (s) => [...r.querySelectorAll(s)];
-      this.stage = q('.stage'); this.scene = q('.scene'); this.cv = q('.cv'); this.shadow = q('.shadow');
+      this.stage = q('.stage'); this.scene = q('.scene'); this.worldGroupEl = q('.world-group');
+      this.cv = q('.cv'); this.shadow = q('.shadow');
       this.loader = q('.loader');
       this.prods = qa('.prod'); this.cards = qa('.card');
       this.lw = {}; this.strip = {}; this.imgs = {}; this.tile = {}; this.cur = {};
@@ -466,7 +476,6 @@
         this.ready = true;
         this.loader.classList.add('hide');
 
-        // Loader kalktıktan hemen sonra soldan yürüyerek girişi başlat
         if (p0 < 0.08) {
           this.startIntro();
         } else {
@@ -477,7 +486,6 @@
       });
     }
 
-    // Yalnızca sahne durgun ve bir sonraki tetiklemeye hazırken yeni adımı kabul et
     requestCruiseStep() {
       if (!this.cruiseUnlocked || this.manualT != null || this.completed) return;
       if (this.cruiseAnim || this.cruiseCooldown > 0 || this.pendingStep) return;
@@ -547,7 +555,7 @@
       }
       const A = this.active();
       const chL = this.layerCfg('chars');
-      const startOff = -((A.charX * this.W) + (chL.size * this.H * 0.6));
+      const startOff = -((A.charX * this.W) + (chL.size * this.H * 0.55));
       this.introActive = true;
       this.introElapsed = 0;
       this.introSeekClock = 0;
@@ -672,6 +680,16 @@
       this.stage.dataset.theme = CFG.theme;
       this.stage.classList.toggle('mob', A.isMob);
 
+      // Mobilde Dünya Grubu (far + fog + ground + front + products + chars; kartlar hariç)
+      if (this.worldGroupEl) {
+        if (A.isMob && A.worldGroup) {
+          const wg = A.worldGroup;
+          this.worldGroupEl.style.transform = `translate3d(${(wg.x * W).toFixed(1)}px, ${(wg.y * H).toFixed(1)}px, 0) scale(${wg.scale})`;
+        } else {
+          this.worldGroupEl.style.transform = '';
+        }
+      }
+
       const st = this.stage.style;
       st.setProperty('--card-w', A.cardWidth + 'px');
       st.setProperty('--card-fade', CFG.cardFadeSec + 's');
@@ -733,9 +751,7 @@
         this.setCharOffset(0);
       }
 
-      // 1) Sayfa başlangıcında soldan yürüyerek geliş:
-      // Giriş süresi boyunca video 0.00 sn'den başlayıp tam 1 yürüyüş döngüsü kadar oynar,
-      // böylece giriş sonundaki adım duruşu ile 0.00 sn scroll başlangıç duruşu birebir aynı olur.
+      // 1) İntro: Videonun yalnızca tek adımlık kısa bir kesitini normal yürüyüş temposunda (1.0x) oynat
       let introWalking = false;
       if (!manual && this.introActive) {
         if (dpx > 2.5) {
@@ -743,25 +759,26 @@
         }
         this.introElapsed += dt;
         const dur = Math.max(CFG.introWalkSec, 0.1);
+        const clipSec = clamp(CFG.introClipSec, 0.25, 2.0);
         const u = clamp(this.introElapsed / dur, 0, 1);
-        const e = easeOutCubic(u);
+        const e = easeOutSine(u);
         const chL = this.layerCfg('chars');
-        const startOff = -((A.charX * W) + (chL.size * H * 0.6));
+        const startOff = -((A.charX * W) + (chL.size * H * 0.55));
         this.setCharOffset(startOff * (1 - e));
-
-        // 0.00 sn ile adım periyodu sonu aynı poz olduğu için döngü sonunda sıçrama olmaz
-        const STEP_PERIOD = 1.60;
-        const targetIntroT = u < 1 ? (u * STEP_PERIOD) : STEP_PERIOD;
 
         if (u < 1) {
           introWalking = true;
+          const targetIntroT = Math.min(u * clipSec, clipSec);
           if (vid.paused && vid.readyState >= 2) {
-            vid.playbackRate = clamp(STEP_PERIOD / dur, 0.5, 2.0);
+            vid.playbackRate = 1.0; // Normal yürüyüş temposu (hızlandırma yok)
             vid.play().catch(() => {});
+          }
+          if (!vid.paused && vid.currentTime >= clipSec) {
+            vid.pause();
           }
           if (vid.paused && vid.readyState >= 2 && !vid.seeking) {
             this.introSeekClock += dt;
-            if (this.introSeekClock >= 0.04) {
+            if (this.introSeekClock >= 0.045) {
               this.introSeekClock = 0;
               try { vid.currentTime = targetIntroT; } catch (e) {}
             }
@@ -770,11 +787,11 @@
           this.introActive = false;
           this.setCharOffset(0);
           if (!vid.paused) vid.pause();
-          // Yürüyüş döngüsü tam adım sonunda bittiği için mevcut duruş korunur (0.00 sn pozu ile aynı adım)
-          const endPoseT = vid.currentTime > 0.2 ? Math.min(vid.currentTime, 1.65) : 0;
-          try { vid.currentTime = endPoseT; } catch (e) {}
-          this.V = endPoseT;
-          this.tv = endPoseT;
+          // Tek adımlık yürüyüşün bittiği noktadan (clipSec) scroll eylemini kesintisiz devral
+          const handoffT = clamp(vid.currentTime > 0.1 ? vid.currentTime : clipSec, 0, clipSec + 0.1);
+          try { vid.currentTime = handoffT; } catch (e) {}
+          this.V = handoffT;
+          this.tv = handoffT;
           this.rate = 0;
           this.lastDrawn = -1;
         }
@@ -782,7 +799,6 @@
 
       // 2) Scroll & 1. Üründen Sonra İki Ayrı Tetiklemeli Akış
       if (!manual && !introWalking) {
-        // Aktif bir otomatik geçiş sürüyorsa bekleme süresini azaltma; sadece durduktan sonra yeni scroll kabul et
         if (!this.cruiseAnim && this.cruiseCooldown > 0) {
           this.cruiseCooldown = Math.max(0, this.cruiseCooldown - dt);
         }
@@ -794,7 +810,6 @@
           this.restart();
         } else if (!this.completed) {
           if (!this.cruiseUnlocked) {
-            // İlk ürün kartına (FIRST_T) kadar kullanıcının doğrudan scroll kontrolü
             if (dpx > 1.5 || (CFG.upWalks && dpx < -1.5)) {
               this.V = Math.min(FIRST_T, this.V + Math.abs(dprog) / Math.max(A.holdEnd, 0.2) * D * CFG.boost, vid.currentTime + CFG.backlog);
             }
@@ -802,13 +817,10 @@
               this.V = FIRST_T;
               this.cruiseUnlocked = true;
               this.cruiseIdx = -1;
-              this.cruiseCooldown = 0.55; // İlk ürün kartında durduktan sonra yeni scroll hamlesi bekle
+              this.cruiseCooldown = 0.55;
               this.pendingStep = false;
             }
           } else {
-            // 1. ürün kartından sonra:
-            // Karakterler hareket halindeyken (cruiseAnim !== null) gelen scroll'ları yok say;
-            // durduktan sonra gelen tek scroll tetiği bir sonraki durağa (önce orta nokta, sonra 2. ürün) yürütür.
             if (!this.cruiseAnim && this.cruiseCooldown <= 0 && dpx > 2.5) {
               this.pendingStep = true;
             }
@@ -929,6 +941,9 @@
         const t = e.target, d = t.dataset, m = this.isMob();
         if (d.time != null) {
           this.manualT = +t.value; this.vid.currentTime = this.manualT; this.tv = this.manualT; this.snap = true;
+        } else if (d.wg) {
+          MOB.worldGroup[d.wg] = +t.value;
+          this.resize();
         } else if (d.g) {
           const val = +t.value;
           const mobKeys = ['slopeDeg', 'charX', 'heroX', 'holdEnd', 'cardX', 'cardY', 'cardWidth', 'cardInDist', 'cardOutDist', 'btnGapTop', 'btnOffsetX'];
@@ -999,6 +1014,12 @@
           <div class="sl-head"><span class="sl-name">${name}</span><span class="sl-val">${(+v).toFixed(2)}</span></div>
           <input type="range" ${attrs} min="${a}" max="${b}" step="${st}" value="${v}">
         </div>`;
+      const WG_HTML = m ? `
+        <h4>MOBİL — DÜNYA GRUBU (karakter + ürünler + arka plan)</h4>
+        ${sl('data-wg="x"', 'grup yatay x', -0.5, 0.5, 0.01, MOB.worldGroup.x)}
+        ${sl('data-wg="y"', 'grup dikey y', -0.5, 0.5, 0.01, MOB.worldGroup.y)}
+        ${sl('data-wg="scale"', 'grup ölçek', 0.5, 1.6, 0.01, MOB.worldGroup.scale)}
+      ` : '';
       const GC = [
         ['cardX', 'kart yatay x', 0, 1, 0.01, A.cardX],
         ['cardY', 'kart dikey y', 0.1, 0.98, 0.01, A.cardY],
@@ -1014,7 +1035,8 @@
         ['btnRadius', 'buton ovallik', 0, 999, 2, CFG.btnRadius]
       ];
       const GF = [
-        ['introWalkSec', 'giriş yürüyüş sn', 0, 4, 0.1, CFG.introWalkSec],
+        ['introWalkSec', 'giriş yürüyüş sn', 0, 3, 0.05, CFG.introWalkSec],
+        ['introClipSec', 'giriş video kesit sn', 0.25, 2.0, 0.05, CFG.introClipSec],
         ['cruiseStepSec', 'otomatik adım sn', 0.6, 3.5, 0.05, CFG.cruiseStepSec],
         ['slopeDeg', 'eğim °', 0, 28, 0.1, A.slopeDeg],
         ['charX', 'karakter x', 0.1, 0.7, 0.01, A.charX],
@@ -1061,6 +1083,7 @@
             <button data-act="modeDesk" class="${!m ? 'act' : ''}">MASAÜSTÜ AYARI</button>
             <button data-act="modeMob" class="${m ? 'act' : ''}">MOBİL AYARI</button>
           </div>
+          ${WG_HTML}
           <h4>ZAMAN (sahneyi scroll'suz gör)</h4>
           <div class="sl-row plain"><input type="range" data-time min="0" max="${D}" step="0.05" value="${this.manualT == null ? this.tv : this.manualT}"></div>
           <div class="row">${PRODUCTS.map((p, i) => `<button data-act="jump" data-v="${p.t}">ÜRÜN ${i + 1}</button>`).join('')}<button data-act="live">SCROLL'A DÖN</button></div>
