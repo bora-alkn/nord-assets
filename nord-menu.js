@@ -11,12 +11,12 @@
     },
     mobileMaxPx: 767,
     enableNav: false,
-    flagScale: 1.16,
-    idleCloseSec: 5,
+    flagScale: 1.34,
+    idleCloseSec: 4,
     tipZoneTop: 0,
     tipZoneHeight: 0.23,
     topCloseHeight: 0.14,
-    tipCloseTop: 0.89,
+    tipCloseTop: 0.62,
     tipCloseHeight: 0.25,
     dragThresholdPx: 35,
     shadowX: -7,
@@ -27,8 +27,9 @@
     keyHi: 0.44,
     spill: 0.2,
     temp: 0.16,
-    vibrance: 0.76,
-    contrast: 0.8,
+    vibrance: 0.9,
+    contrast: 0.82,
+    windStrength: 1.0,
     items: [
       { id: 'item1', label: 'ÜRÜNLER',   href: '/urunler',   top: 0.25, height: 0.12 },
       { id: 'item2', label: 'HİKAYEMİZ', href: '/hikayemiz', top: 0.39, height: 0.07 },
@@ -222,6 +223,8 @@
     return g;
   })();
 
+  const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
+
   class NordMenu extends HTMLElement {
     connectedCallback() {
       if (!this.built) { this.built = true; this.build(); }
@@ -233,6 +236,7 @@
     disconnectedCallback() {
       cancelAnimationFrame(this._raf);
       removeEventListener('resize', this.onResize);
+      if (this._unbindWind) this._unbindWind();
       clearTimeout(this.idleTimer);
     }
 
@@ -264,6 +268,12 @@
       this.needsDraw = true;
       this.undoStack = [];
       this.sliderDragging = false;
+
+      // Kapalı flama ucu rüzgar fiziği durumu (sağdan sola esiş)
+      this.windPos = 0;
+      this.windVel = 0;
+      this.windPhase = 0;
+
       this.tick = this.tick.bind(this);
 
       this.vids = {};
@@ -310,6 +320,7 @@
 
       this.setupGL();
       this.bindEvents();
+      this.bindWindScroll();
       this.layout();
 
       this.tuneOn = /[?&]tune/.test(location.search);
@@ -339,6 +350,55 @@
       if (b) b.disabled = this.undoStack.length === 0;
     }
 
+    // Sağdan sola esen scroll rüzgar darbesi
+    gustLeft(power) {
+      if (this.state !== 'closed' || CFG.windStrength <= 0.01) return;
+      const impulse = clamp(power, 0.15, 2.2) * CFG.windStrength;
+      this.windVel -= impulse * 4.2;
+      this.windVel = clamp(this.windVel, -8.5, 4.0);
+    }
+
+    bindWindScroll() {
+      let lastScrollY = window.scrollY || window.pageYOffset || 0;
+      let lastTouchY = null;
+
+      const onScroll = () => {
+        const y = window.scrollY || window.pageYOffset || 0;
+        const dy = Math.abs(y - lastScrollY);
+        lastScrollY = y;
+        if (dy > 0.5) this.gustLeft(Math.min(dy / 45, 1.5));
+      };
+
+      const onWheel = (e) => {
+        const dy = Math.abs(e.deltaY || 0);
+        if (dy > 2) this.gustLeft(Math.min(dy / 70, 1.4));
+      };
+
+      const onTouchStart = (e) => {
+        if (e.touches && e.touches.length) lastTouchY = e.touches[0].clientY;
+      };
+
+      const onTouchMove = (e) => {
+        if (lastTouchY == null || !e.touches || !e.touches.length) return;
+        const y = e.touches[0].clientY;
+        const dy = Math.abs(y - lastTouchY);
+        lastTouchY = y;
+        if (dy > 1.5) this.gustLeft(Math.min(dy / 35, 1.4));
+      };
+
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('wheel', onWheel, { passive: true });
+      window.addEventListener('touchstart', onTouchStart, { passive: true });
+      window.addEventListener('touchmove', onTouchMove, { passive: true });
+
+      this._unbindWind = () => {
+        window.removeEventListener('scroll', onScroll);
+        window.removeEventListener('wheel', onWheel);
+        window.removeEventListener('touchstart', onTouchStart);
+        window.removeEventListener('touchmove', onTouchMove);
+      };
+    }
+
     setupGL() {
       const gl = this.cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false });
       if (!gl) return;
@@ -346,10 +406,15 @@
       const prog = gl.createProgram();
       gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,1.-(p.y*.5+.5));gl_Position=vec4(p,0.,1.);}'));
       gl.attachShader(prog, sh(gl.FRAGMENT_SHADER,
-        'precision mediump float;varying vec2 v;uniform sampler2D t;uniform vec3 k;uniform vec3 ccAdj;' +
+        'precision mediump float;varying vec2 v;uniform sampler2D t;uniform vec3 k;uniform vec3 ccAdj;uniform vec2 wind;' +
         'vec2 cc(vec3 c){return vec2(-0.169*c.r-0.331*c.g+0.5*c.b,0.5*c.r-0.419*c.g-0.081*c.b);}' +
         'void main(){' +
-        'vec4 c=texture2D(t,v);' +
+        // Kapalı flama ucu sağdan sola doğru esen rüzgar bükülmesi (üst kenar v.y=0 sabit, uca doğru sola kayma)
+        'float bend=pow(v.y,1.45);' +
+        'float flutter=sin(v.y*9.0-wind.y)*0.22*abs(wind.x)*bend;' +
+        'vec2 uv=vec2(v.x-(wind.x*bend+flutter),v.y);' +
+        'if(uv.x<0.0||uv.x>1.0){gl_FragColor=vec4(0.);return;}' +
+        'vec4 c=texture2D(t,uv);' +
         'vec3 kc=(texture2D(t,vec2(.04,.04)).rgb+texture2D(t,vec2(.96,.04)).rgb+texture2D(t,vec2(.04,.96)).rgb+texture2D(t,vec2(.96,.96)).rgb)*.25;' +
         'float d=length(cc(c.rgb)-cc(kc));' +
         'float a=smoothstep(k.x,k.y,d);' +
@@ -379,6 +444,7 @@
       gl.uniform1i(gl.getUniformLocation(prog, 't'), 0);
       this.uK = gl.getUniformLocation(prog, 'k');
       this.uCC = gl.getUniformLocation(prog, 'ccAdj');
+      this.uWind = gl.getUniformLocation(prog, 'wind');
       this.gl = gl;
     }
 
@@ -392,6 +458,7 @@
         }
         gl.uniform3f(this.uK, CFG.keyLo, CFG.keyHi, CFG.spill);
         gl.uniform3f(this.uCC, CFG.temp, CFG.vibrance, CFG.contrast);
+        gl.uniform2f(this.uWind, this.state === 'closed' ? this.windPos : 0, this.windPhase);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, v);
         gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
         gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
@@ -405,6 +472,8 @@
       Object.values(this.vids).forEach((ov) => { if (ov !== v && !ov.paused) ov.pause(); });
       this.activeKey = key;
       this.state = nextState;
+      this.windPos = 0;
+      this.windVel = 0;
       this.needsDraw = true;
       try { v.currentTime = 0; } catch (e) {}
       const p = v.play();
@@ -517,11 +586,30 @@
 
     tick(now) {
       this._raf = requestAnimationFrame(this.tick);
+      const dt = Math.min((now - this.lastNow) / 1000, 0.05);
       this.lastNow = now;
+
+      // Kapalı flama ucu rüzgar yay-sönümleme güncellemesi
+      let windActive = false;
+      if (this.state === 'closed' && (Math.abs(this.windPos) > 0.0004 || Math.abs(this.windVel) > 0.002)) {
+        const stiffness = 26.0;
+        const damping = 5.4;
+        const acc = -stiffness * this.windPos - damping * this.windVel;
+        this.windVel += acc * dt;
+        this.windPos += this.windVel * dt;
+        this.windPos = clamp(this.windPos, -0.34, 0.14);
+        this.windPhase += dt * 11.0;
+        windActive = true;
+      } else if (this.windPos !== 0 || this.windVel !== 0) {
+        this.windPos = 0;
+        this.windVel = 0;
+        this.needsDraw = true;
+      }
+
       const v = this.vids[this.activeKey];
-      if (v && (!v.paused || this.needsDraw)) {
+      if (v && (!v.paused || this.needsDraw || windActive)) {
         this.draw();
-        if (v.paused) this.needsDraw = false;
+        if (v.paused && !windActive) this.needsDraw = false;
       }
     }
 
@@ -567,6 +655,7 @@
         else if (a === 'open') this.openMenu();
         else if (a === 'close') this.closeMenu();
         else if (a === 'react') this.reactMenu();
+        else if (a === 'windTest') this.gustLeft(1.2);
         else if (a === 'dbg') { this.dbgZones = !this.dbgZones; this.layout(); this.renderTune(); }
         else if (a === 'nav') { this.pushUndo(); CFG.enableNav = !CFG.enableNav; this.renderTune(); }
         else if (a === 'reset') { this.pushUndo(); Object.assign(CFG, JSON.parse(DEF_CFG)); this.needsDraw = true; this.layout(); this.renderTune(); }
@@ -592,6 +681,7 @@
         ['contrast', 'kontrast', 0.4, 2, 0.02, CFG.contrast]
       ];
       const G = [
+        ['windStrength', 'rüzgar şiddeti (scroll)', 0, 2.5, 0.05, CFG.windStrength],
         ['flagScale', 'bayrak ölçek', 0.6, 2.0, 0.02, CFG.flagScale],
         ['idleCloseSec', 'otomatik kapanma sn', 0, 15, 0.5, CFG.idleCloseSec],
         ['dragThresholdPx', 'sürükleme eşiği px', 10, 100, 1, CFG.dragThresholdPx],
@@ -623,6 +713,7 @@
             <button data-act="open">AÇ</button>
             <button data-act="react">DALGALAN</button>
             <button data-act="close">KAPAT</button>
+            <button data-act="windTest">RÜZGAR TEST</button>
             <button data-act="dbg" class="${this.dbgZones ? 'act' : ''}">ALANLAR: ${this.dbgZones ? 'AÇIK' : 'KAPALI'}</button>
             <button data-act="nav">LİNK: ${CFG.enableNav ? 'AÇIK' : 'KAPALI'}</button>
           </div>
