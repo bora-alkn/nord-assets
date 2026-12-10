@@ -9,7 +9,7 @@
       const sc = document.currentScript || [...document.scripts].reverse().find(x => /nord-scroll\.js/.test(x.src));
       if (sc && sc.src) return sc.src.replace(/\/nord-scroll\.js.*$/, '');
     } catch (e) {}
-    return 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@7.6';
+    return 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@7.7';
   })();
 
   // ───────── MASAÜSTÜ AYARLARI (> 820px) ─────────
@@ -21,9 +21,9 @@
     charX: 0.26,
 
     // Açılış (İntro) & İki Adımlı Akıcı Geçiş Ayarları
-    introWalkSec: 1,
-    introClipSec: 0.85,
-    cruiseStepSec: 1.35,
+    introWalkSec: 0.25,
+    introClipSec: 0.4,
+    cruiseStepSec: 1,
 
     // Kart Görseli, Zamanlama, Blur & Oval Buton Ayarları
     cardX: 0.41,
@@ -39,7 +39,7 @@
     btnScale: 0.65,
     btnRadius: 32,
 
-    baseSpeed: 440,
+    baseSpeed: 400,
     speedKeys: [[0, 1], [8, 1], [10, 1.7], [16, 1.7], [18, 0.55], [24, 0.55], [27, 1], [32, 1]],
     heroX: 0.72,
     holdEnd: 0.55,
@@ -48,7 +48,7 @@
     attack: 0.25,
     release: 0.45,
     backlog: 2,
-    maxRate: 1.4,
+    maxRate: 1.25,
     cropRight: 0.02,
     keyLo: 0.1, keyHi: 0.17, spill: 1,
     lateFrom: 24, lateLo: 0.065, lateHi: 0.155, lateSpill: 1,
@@ -68,11 +68,11 @@
     slopeDeg: 19.8,
     charX: 0.32,
     heroX: 0.54,
-    holdEnd: 0.55,
-    cardX: 0.53,
-    cardY: 0.55,
+    holdEnd: 0.58,
+    cardX: 0.56,
+    cardY: 0.54,
     cardWidth: 620,
-    cardInDist: 0.14,
+    cardInDist: 0.1,
     cardOutDist: 0.64,
     btnGapTop: 2,
     btnOffsetX: -4,
