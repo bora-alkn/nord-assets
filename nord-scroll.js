@@ -9,7 +9,7 @@
       const sc = document.currentScript || [...document.scripts].reverse().find(x => /nord-scroll\.js/.test(x.src));
       if (sc && sc.src) return sc.src.replace(/\/nord-scroll\.js.*$/, '');
     } catch (e) {}
-    return 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@7.2';
+    return 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@7.5';
   })();
 
   // ───────── MASAÜSTÜ AYARLARI (> 820px) ─────────
@@ -21,8 +21,8 @@
     charX: 0.26,
 
     // Açılış (İntro) & İki Adımlı Akıcı Geçiş Ayarları
-    introWalkSec: 1.0,   // Soldan ekrana yürüme süresi (normal tempo)
-    introClipSec: 0.85,  // Videodan oynatılacak tek adımlık kesit süresi (sn)
+    introWalkSec: 1,
+    introClipSec: 0.85,
     cruiseStepSec: 1.35,
 
     // Kart Görseli, Zamanlama, Blur & Oval Buton Ayarları
@@ -76,11 +76,10 @@
     cardOutDist: 0.64,
     btnGapTop: 2,
     btnOffsetX: -4,
-    // Mobil Dünya Grubu (far + fog + ground + front + products + chars — ürün kartları hariç)
     worldGroup: {
-      x: 0,      // Yatay kaydırma (-0.5 ile +0.5 ekran genişliği oranı)
-      y: 0,      // Dikey kaydırma (-0.5 ile +0.5 ekran yüksekliği oranı)
-      scale: 1   // Grup ölçeği (0.5 ile 1.6)
+      x: -0.02,
+      y: -0.21,
+      scale: 0.73
     },
     layers: {
       far:      { y: 0.17,  size: 0.505, opacity: 0.7, tilt: 1,    vis: true },
@@ -680,7 +679,6 @@
       this.stage.dataset.theme = CFG.theme;
       this.stage.classList.toggle('mob', A.isMob);
 
-      // Mobilde Dünya Grubu (far + fog + ground + front + products + chars; kartlar hariç)
       if (this.worldGroupEl) {
         if (A.isMob && A.worldGroup) {
           const wg = A.worldGroup;
@@ -770,7 +768,7 @@
           introWalking = true;
           const targetIntroT = Math.min(u * clipSec, clipSec);
           if (vid.paused && vid.readyState >= 2) {
-            vid.playbackRate = 1.0; // Normal yürüyüş temposu (hızlandırma yok)
+            vid.playbackRate = 1.0;
             vid.play().catch(() => {});
           }
           if (!vid.paused && vid.currentTime >= clipSec) {
@@ -787,7 +785,6 @@
           this.introActive = false;
           this.setCharOffset(0);
           if (!vid.paused) vid.pause();
-          // Tek adımlık yürüyüşün bittiği noktadan (clipSec) scroll eylemini kesintisiz devral
           const handoffT = clamp(vid.currentTime > 0.1 ? vid.currentTime : clipSec, 0, clipSec + 0.1);
           try { vid.currentTime = handoffT; } catch (e) {}
           this.V = handoffT;
