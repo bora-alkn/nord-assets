@@ -353,9 +353,9 @@
     // Sağdan sola esen scroll rüzgar darbesi
     gustLeft(power) {
       if (this.state !== 'closed' || CFG.windStrength <= 0.01) return;
-      const impulse = clamp(power, 0.15, 2.2) * CFG.windStrength;
-      this.windVel -= impulse * 4.2;
-      this.windVel = clamp(this.windVel, -8.5, 4.0);
+      const impulse = clamp(power, 0.25, 2.4) * CFG.windStrength;
+      this.windVel += impulse * 1.15;
+      this.windVel = clamp(this.windVel, -1.2, 2.2);
     }
 
     bindWindScroll() {
@@ -366,12 +366,12 @@
         const y = window.scrollY || window.pageYOffset || 0;
         const dy = Math.abs(y - lastScrollY);
         lastScrollY = y;
-        if (dy > 0.5) this.gustLeft(Math.min(dy / 45, 1.5));
+        if (dy > 0.2) this.gustLeft(Math.max(0.35, Math.min(dy / 22, 1.8)));
       };
 
       const onWheel = (e) => {
         const dy = Math.abs(e.deltaY || 0);
-        if (dy > 2) this.gustLeft(Math.min(dy / 70, 1.4));
+        if (dy > 1) this.gustLeft(Math.max(0.4, Math.min(dy / 35, 1.8)));
       };
 
       const onTouchStart = (e) => {
@@ -383,7 +383,7 @@
         const y = e.touches[0].clientY;
         const dy = Math.abs(y - lastTouchY);
         lastTouchY = y;
-        if (dy > 1.5) this.gustLeft(Math.min(dy / 35, 1.4));
+        if (dy > 0.5) this.gustLeft(Math.max(0.4, Math.min(dy / 18, 1.8)));
       };
 
       window.addEventListener('scroll', onScroll, { passive: true });
@@ -409,10 +409,10 @@
         'precision mediump float;varying vec2 v;uniform sampler2D t;uniform vec3 k;uniform vec3 ccAdj;uniform vec2 wind;' +
         'vec2 cc(vec3 c){return vec2(-0.169*c.r-0.331*c.g+0.5*c.b,0.5*c.r-0.419*c.g-0.081*c.b);}' +
         'void main(){' +
-        // Kapalı flama ucu sağdan sola doğru esen rüzgar bükülmesi (üst kenar v.y=0 sabit, uca doğru sola kayma)
-        'float bend=pow(v.y,1.45);' +
-        'float flutter=sin(v.y*9.0-wind.y)*0.22*abs(wind.x)*bend;' +
-        'vec2 uv=vec2(v.x-(wind.x*bend+flutter),v.y);' +
+        // Kapalı flama ucu (v.y: 0.0 -> 0.28) sağdan sola doğru esen rüzgarla sola savrulur (uv.x + offset => görüntü sola kayar)
+        'float bend=smoothstep(0.0,0.26,v.y);' +
+        'float flutter=sin(v.y*24.0-wind.y)*0.18*abs(wind.x)*bend;' +
+        'vec2 uv=vec2(v.x+(wind.x*bend+flutter),v.y);' +
         'if(uv.x<0.0||uv.x>1.0){gl_FragColor=vec4(0.);return;}' +
         'vec4 c=texture2D(t,uv);' +
         'vec3 kc=(texture2D(t,vec2(.04,.04)).rgb+texture2D(t,vec2(.96,.04)).rgb+texture2D(t,vec2(.04,.96)).rgb+texture2D(t,vec2(.96,.96)).rgb)*.25;' +
@@ -589,16 +589,16 @@
       const dt = Math.min((now - this.lastNow) / 1000, 0.05);
       this.lastNow = now;
 
-      // Kapalı flama ucu rüzgar yay-sönümleme güncellemesi
+      // Kapalı flama ucu rüzgar yay-sönümleme güncellemesi (pozitif windPos => sola doğru savrulma)
       let windActive = false;
-      if (this.state === 'closed' && (Math.abs(this.windPos) > 0.0004 || Math.abs(this.windVel) > 0.002)) {
-        const stiffness = 26.0;
-        const damping = 5.4;
+      if (this.state === 'closed' && (Math.abs(this.windPos) > 0.0002 || Math.abs(this.windVel) > 0.001)) {
+        const stiffness = 24.0;
+        const damping = 4.6;
         const acc = -stiffness * this.windPos - damping * this.windVel;
         this.windVel += acc * dt;
         this.windPos += this.windVel * dt;
-        this.windPos = clamp(this.windPos, -0.34, 0.14);
-        this.windPhase += dt * 11.0;
+        this.windPos = clamp(this.windPos, -0.05, 0.16);
+        this.windPhase += dt * 13.0;
         windActive = true;
       } else if (this.windPos !== 0 || this.windVel !== 0) {
         this.windPos = 0;
@@ -655,7 +655,7 @@
         else if (a === 'open') this.openMenu();
         else if (a === 'close') this.closeMenu();
         else if (a === 'react') this.reactMenu();
-        else if (a === 'windTest') this.gustLeft(1.2);
+        else if (a === 'windTest') this.gustLeft(1.4);
         else if (a === 'dbg') { this.dbgZones = !this.dbgZones; this.layout(); this.renderTune(); }
         else if (a === 'nav') { this.pushUndo(); CFG.enableNav = !CFG.enableNav; this.renderTune(); }
         else if (a === 'reset') { this.pushUndo(); Object.assign(CFG, JSON.parse(DEF_CFG)); this.needsDraw = true; this.layout(); this.renderTune(); }

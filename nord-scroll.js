@@ -9,7 +9,7 @@
       const sc = document.currentScript || [...document.scripts].reverse().find(x => /nord-scroll\.js/.test(x.src));
       if (sc && sc.src) return sc.src.replace(/\/nord-scroll\.js.*$/, '');
     } catch (e) {}
-    return 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@8.0';
+    return 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@8.2';
   })();
 
   // ───────── MASAÜSTÜ AYARLARI (> 820px) ─────────
@@ -66,7 +66,7 @@
   // ───────── MOBİL AYARLARI (<= 820px) ─────────
   const MOB = {
     slopeDeg: 18.2,
-    charX: 0.32,
+    charX: 0.33,
     heroX: 0.78,
     holdEnd: 0.53,
     cardX: 0.54,
@@ -86,7 +86,7 @@
       fog:      { y: 0.455, size: 0.415, opacity: 1,   tilt: 1,    vis: true },
       ground:   { y: 0.555, size: 0.185, opacity: 1,   tilt: 1,    vis: true },
       products: { y: 0.765, size: 0.345, opacity: 1,   tilt: 1,    vis: true },
-      chars:    { y: 0.71,  size: 0.36,  opacity: 1,   tilt: 0.85, vis: true },
+      chars:    { y: 0.71,  size: 0.485, opacity: 1,   tilt: 0.85, vis: true },
       front:    { y: 0.565, size: 0.265, opacity: 1,   tilt: 1,    vis: true }
     }
   };
