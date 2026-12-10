@@ -11,12 +11,12 @@
     },
     mobileMaxPx: 767,
     enableNav: false,
-    flagScale: 1.34,
-    idleCloseSec: 4,
+    flagScale: 1.16,
+    idleCloseSec: 5,
     tipZoneTop: 0,
     tipZoneHeight: 0.23,
     topCloseHeight: 0.14,
-    tipCloseTop: 0.62,
+    tipCloseTop: 0.89,
     tipCloseHeight: 0.25,
     dragThresholdPx: 35,
     shadowX: -7,
@@ -26,10 +26,9 @@
     keyLo: 0.4,
     keyHi: 0.44,
     spill: 0.2,
-    // Video Renk Tonlama Ayarları
-    temp: 0,        // Renk sıcaklığı (-1 soğuk / mavi <-> +1 sıcak / sarı-turuncu)
-    vibrance: 1,    // Canlılık / doygunluk (0 siyah-beyaz, 1 normal, 2 yüksek)
-    contrast: 1,    // Kontrast (0.5 düşük, 1 normal, 1.8 yüksek)
+    temp: 0.16,
+    vibrance: 0.76,
+    contrast: 0.8,
     items: [
       { id: 'item1', label: 'ÜRÜNLER',   href: '/urunler',   top: 0.25, height: 0.12 },
       { id: 'item2', label: 'HİKAYEMİZ', href: '/hikayemiz', top: 0.39, height: 0.07 },
@@ -258,7 +257,7 @@
       this.zTipClose = q('.z-tip-close');
       this.zItems = qa('.z-item');
 
-      this.state = 'closed'; // 'closed' | 'dropping' | 'open' | 'reacting' | 'retracting'
+      this.state = 'closed';
       this.activeKey = 'drop';
       this.idleTimer = null;
       this.dbgZones = false;
@@ -357,7 +356,6 @@
         'a=a<.05?0.:a;' +
         'float m=max(c.r,c.b);' +
         'c.g=mix(c.g,min(c.g,m),k.z);' +
-        // Renk Sıcaklığı (ccAdj.x), Canlılık / Vibrance (ccAdj.y), Kontrast (ccAdj.z)
         'vec3 rgb=c.rgb;' +
         'rgb.r=clamp(rgb.r+ccAdj.x*0.14,0.,1.);' +
         'rgb.b=clamp(rgb.b-ccAdj.x*0.14,0.,1.);' +

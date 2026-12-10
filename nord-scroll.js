@@ -9,7 +9,7 @@
       const sc = document.currentScript || [...document.scripts].reverse().find(x => /nord-scroll\.js/.test(x.src));
       if (sc && sc.src) return sc.src.replace(/\/nord-scroll\.js.*$/, '');
     } catch (e) {}
-    return 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@7.8';
+    return 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@8.0';
   })();
 
   // ───────── MASAÜSTÜ AYARLARI (> 820px) ─────────
@@ -21,9 +21,9 @@
     charX: 0.26,
 
     // Açılış (İntro) & İki Adımlı Akıcı Geçiş Ayarları
-    introWalkSec: 1.85,
-    introClipSec: 1.55,
-    cruiseStepSec: 1,
+    introWalkSec: 1.3,
+    introClipSec: 1,
+    cruiseStepSec: 1.1,
 
     // Kart Görseli, Zamanlama, Blur & Oval Buton Ayarları
     cardX: 0.41,
@@ -44,11 +44,11 @@
     heroX: 0.72,
     holdEnd: 0.55,
     upWalks: false,
-    boost: 1,
-    attack: 0.25,
-    release: 0.45,
+    boost: 0.9,
+    attack: 0.45,
+    release: 1.15,
     backlog: 2,
-    maxRate: 1.25,
+    maxRate: 1.1,
     cropRight: 0.02,
     keyLo: 0.1, keyHi: 0.17, spill: 1,
     lateFrom: 24, lateLo: 0.065, lateHi: 0.155, lateSpill: 1,
@@ -59,21 +59,21 @@
       ground:   { type: 'strip',    label: 'Çimen zemin',           src: BASE + '/world/ground.webp', speed: 0.4,  y: 0.29,  size: 0.205, opacity: 1,   tilt: 1, lag: 0,    vis: true },
       products: { type: 'products', label: 'Ürün mockup',                                             speed: 0.55, y: 0.515, size: 0.39,  opacity: 1,   tilt: 1, lag: 0.02, vis: true },
       chars:    { type: 'chars',    label: 'Karakterler',                                                          y: 0.445, size: 0.46,  opacity: 1,   tilt: 0.85,       vis: true },
-      front:    { type: 'strip',    label: 'Çakıl + çimen (en ön)', src: BASE + '/world/front.webp',  speed: 0.65, y: 0.30,  size: 0.26,  opacity: 1,   tilt: 1, lag: 0.01, vis: true }
+      front:    { type: 'strip',    label: 'Çakıl + çimen (en ön)', src: BASE + '/world/front.webp',  speed: 0.65, y: 0.3,   size: 0.26,  opacity: 1,   tilt: 1, lag: 0.01, vis: true }
     }
   };
 
   // ───────── MOBİL AYARLARI (<= 820px) ─────────
   const MOB = {
-    slopeDeg: 19.8,
+    slopeDeg: 18.2,
     charX: 0.32,
-    heroX: 0.54,
-    holdEnd: 0.58,
-    cardX: 0.53,
-    cardY: 0.63,
+    heroX: 0.78,
+    holdEnd: 0.53,
+    cardX: 0.54,
+    cardY: 0.68,
     cardWidth: 620,
-    cardInDist: 0.1,
-    cardOutDist: 0.64,
+    cardInDist: 0.36,
+    cardOutDist: 0.49,
     btnGapTop: 2,
     btnOffsetX: -4,
     worldGroup: {
@@ -86,7 +86,7 @@
       fog:      { y: 0.455, size: 0.415, opacity: 1,   tilt: 1,    vis: true },
       ground:   { y: 0.555, size: 0.185, opacity: 1,   tilt: 1,    vis: true },
       products: { y: 0.765, size: 0.345, opacity: 1,   tilt: 1,    vis: true },
-      chars:    { y: 0.68,  size: 0.36,  opacity: 1,   tilt: 0.85, vis: true },
+      chars:    { y: 0.71,  size: 0.36,  opacity: 1,   tilt: 0.85, vis: true },
       front:    { y: 0.565, size: 0.265, opacity: 1,   tilt: 1,    vis: true }
     }
   };
