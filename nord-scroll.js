@@ -9,7 +9,7 @@
       const sc = document.currentScript || [...document.scripts].reverse().find(x => /nord-scroll\.js/.test(x.src));
       if (sc && sc.src) return sc.src.replace(/\/nord-scroll\.js.*$/, '');
     } catch (e) {}
-    return 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@6.6';
+    return 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@7.2';
   })();
 
   // ───────── MASAÜSTÜ AYARLARI (> 820px) ─────────
@@ -21,8 +21,8 @@
     charX: 0.26,
 
     // Açılış & İki Adımlı Akıcı Geçiş Ayarları
-    introWalkSec: 1.9,
-    cruiseStepSec: 1.85,
+    introWalkSec: 1.2,
+    cruiseStepSec: 1.2,
 
     // Kart Görseli, Zamanlama, Blur & Oval Buton Ayarları
     cardX: 0.41,
@@ -31,7 +31,7 @@
     cardInDist: 0.08,
     cardOutDist: 0.5,
     cardFadeSec: 1.5,
-    cardBlurPx: 21,
+    cardBlurPx: 27,
     cardShiftPx: 0,
     btnGapTop: 8,
     btnOffsetX: 32,
@@ -62,11 +62,11 @@
     }
   };
 
-  // ───────── MOBİL AYARLARI (<= 820px — Ekran görüntüsünden işlenen güncel değerler) ─────────
+  // ───────── MOBİL AYARLARI (<= 820px) ─────────
   const MOB = {
-    slopeDeg: 16.8,
-    charX: 0.47,
-    heroX: 0.76,
+    slopeDeg: 19.8,
+    charX: 0.28,
+    heroX: 0.54,
     holdEnd: 0.55,
     cardX: 0.55,
     cardY: 0.16,
@@ -137,7 +137,7 @@
   :host{display:block;position:relative;z-index:0;width:100%;height:100%;overflow:hidden;background:transparent}
   *{box-sizing:border-box}
   .stage{--bg:transparent;--fg:#10161b;--acc:#58707f;--sub:#33414b;--stroke:rgba(16,22,27,.26);--b1:#10161b;--b1t:#fff;--veil:none;
-    --card-fade:1.5s;--card-blur:21px;--card-shift:0px;--btn-gap:8px;--btn-off-x:32%;--btn-scale:.65;--btn-rad:32px;--card-w:550px;
+    --card-fade:1.5s;--card-blur:27px;--card-shift:0px;--btn-gap:8px;--btn-off-x:32%;--btn-scale:.65;--btn-rad:32px;--card-w:550px;
     position:absolute;inset:0;overflow:hidden;background:transparent;color:var(--fg);font-family:'Helvetica Neue',Helvetica,Arial,sans-serif}
   .stage[data-theme=dark]{--bg:transparent;--fg:#eaf0f3;--acc:#9fb7c6;--sub:#c3d0d8;--stroke:rgba(234,240,243,.38);--b1:#eaf0f3;--b1t:#0b0f12;--veil:none}
   .scene{position:absolute;inset:0;background:transparent;will-change:filter,opacity}
@@ -445,7 +445,6 @@
       this.cruiseAnim = null;
       this.cruiseCooldown = 0;
       this.pendingStep = false;
-      this.gestureLock = false;
 
       this.setupVideo(r);
       this.setupGL();
@@ -499,7 +498,7 @@
 
       const onTouchMove = (e) => {
         if (!e.touches || !e.touches.length || touchConsumed) return;
-        const dy = touchY - e.touches[0].clientY; // Aşağı scroll = parmak yukarı hareketi (dy > 0)
+        const dy = touchY - e.touches[0].clientY;
         if (dy > 16) {
           touchConsumed = true;
           if (this.cruiseUnlocked && this.manualT == null && !this.completed) {
@@ -749,7 +748,6 @@
             vid.playbackRate = 1.0;
             vid.play().catch(() => {});
           }
-          // Mobil autoplay kısıtlıysa videoyu adım adım ilerleterek yürüyüş karesini çiz
           if (vid.paused && vid.readyState >= 2 && !vid.seeking) {
             this.introSeekClock += dt;
             if (this.introSeekClock >= 0.045) {
@@ -826,7 +824,6 @@
         if (allowed) this.rate = cap >= this.rate ? Math.min(cap, this.rate + dt / Math.max(CFG.attack, 0.02)) : cap;
         else this.rate += (0 - this.rate) * (1 - Math.exp(-dt / Math.max(CFG.release * 0.6, 0.05)));
 
-        // Mobilde düşük playbackRate kare donmasını önlemek için akıcı taban hız koru
         const minPlayRate = A.isMob ? 0.78 : 0.25;
         if (manual) {
           if (!vid.paused) vid.pause();
@@ -848,7 +845,6 @@
 
       if (vid.currentTime !== this.lastDrawn) { this.draw(); this.lastDrawn = vid.currentTime; }
 
-      // Giriş yürüyüşü sırasında sahne zamanını 0'da tutarak paralaks katmanları sabit bırak
       const sceneT = introWalking ? 0 : this.tv;
       const s = H / 1080, Pp = pos(sceneT) * s;
       let changed = this.dirty; this.dirty = false;
