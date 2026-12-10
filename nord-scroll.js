@@ -21,8 +21,8 @@
     charX: 0.26,
 
     // Açılış (İntro) & İki Adımlı Akıcı Geçiş Ayarları
-    introWalkSec: 1.85,  // Yavaşça soldan sahneye giriş süresi (sn)
-    introClipSec: 1.55,  // Giriş sırasında oynatılacak video kesiti (normal tempo ile uyumlu)
+    introWalkSec: 1.85,
+    introClipSec: 1.55,
     cruiseStepSec: 1,
 
     // Kart Görseli, Zamanlama, Blur & Oval Buton Ayarları
@@ -102,7 +102,7 @@
   ];
 
   const D = CFG.video.duration;
-  const FIRST_T = PRODUCTS[0].t; // 1. ürün kartı durağı (5 sn)
+  const FIRST_T = PRODUCTS[0].t;
 
   const CRUISE_STOPS = (() => {
     const stops = [];
@@ -227,25 +227,19 @@
     pointer-events:auto;touch-action:pan-y;overflow:hidden;
   }
   .tune.min{height:52px;max-height:52px;border:1px solid #38bdf8;border-radius:10px;cursor:pointer}
-  .tune.min .tb,.tune.min .status-bar{display:none}
+  .tune.min .tb{display:none}
   .th{
-    display:flex;align-items:center;justify-content:space-between;gap:8px;
-    padding:8px 12px;background:#182029;
+    display:flex;align-items:center;justify-content:space-between;gap:6px;
+    padding:8px 10px;background:#182029;
     border-bottom:1px solid #2b3846;
     flex-shrink:0;width:100%;
   }
   .th-title{
-    font-weight:700;font-size:12px;letter-spacing:.05em;
+    font-weight:700;font-size:11px;letter-spacing:.04em;
     color:#7dd3fc;flex:1;min-width:0;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   }
-  .th-btns{display:flex;gap:6px;flex-shrink:0}
-  .status-bar{
-    padding:5px 14px;background:#151d25;color:#7ee2b8;
-    font-size:11px;border-bottom:1px solid #263340;
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:0;
-  }
-  .status-bar.err{color:#ff897d}
+  .th-btns{display:flex;gap:5px;flex-shrink:0;align-items:center}
   .tb{
     flex:1 1 auto;width:100%;
     overflow-y:auto;overflow-x:hidden;
@@ -262,28 +256,57 @@
   .sl-row{margin:12px 0;padding:4px 0;width:100%}
   .sl-head{
     display:flex;justify-content:space-between;align-items:center;gap:8px;
-    margin-bottom:4px;font-size:12px;color:#e2e8f0;
+    margin-bottom:6px;font-size:12px;color:#e2e8f0;
   }
   .sl-name{font-weight:600}
   .sl-val{font-variant-numeric:tabular-nums;font-weight:700;color:#7dd3fc;flex-shrink:0}
+
+  /* ── Sadece yuvarlak ayar butonundan (thumb) sürüklenebilen slider ── */
   .tune input[type=range]{
+    -webkit-appearance:none;appearance:none;
     display:block;width:100%;height:26px;margin:0;
-    accent-color:#38bdf8;touch-action:pan-x;
+    background:transparent;
+    pointer-events:none;
+    touch-action:pan-y;
   }
+  .tune input[type=range]::-webkit-slider-runnable-track{
+    height:6px;border-radius:999px;background:#2b3846;border:1px solid #3b4c5e;
+    pointer-events:none;
+  }
+  .tune input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;
+    width:22px;height:22px;margin-top:-9px;
+    border-radius:50%;background:#38bdf8;border:2px solid #0b1219;
+    box-shadow:0 2px 6px rgba(0,0,0,.6);
+    pointer-events:auto;cursor:grab;touch-action:none;
+  }
+  .tune input[type=range]::-webkit-slider-thumb:active{cursor:grabbing;background:#7dd3fc;transform:scale(1.1)}
+  .tune input[type=range]::-moz-range-track{
+    height:6px;border-radius:999px;background:#2b3846;border:1px solid #3b4c5e;
+    pointer-events:none;
+  }
+  .tune input[type=range]::-moz-range-thumb{
+    width:22px;height:22px;border-radius:50%;background:#38bdf8;border:2px solid #0b1219;
+    box-shadow:0 2px 6px rgba(0,0,0,.6);
+    pointer-events:auto;cursor:grab;touch-action:none;
+  }
+  .tune input[type=range]::-moz-range-thumb:active{cursor:grabbing;background:#7dd3fc}
+
   .tune button{
-    padding:6px 10px;font-size:11px;font-weight:700;
+    padding:6px 9px;font-size:11px;font-weight:700;
     background:#24303c;color:#f8fafc;
     border:1px solid #475569;border-radius:7px;
-    cursor:pointer;min-height:34px;
+    cursor:pointer;min-height:32px;
+    display:inline-flex;align-items:center;justify-content:center;gap:4px;
   }
+  .tune button:disabled{opacity:.38;cursor:not-allowed}
   .tune button.act{background:#2aa86b;border-color:#2aa86b;color:#08140d}
-  .tune button:active{background:#38bdf8;color:#081018}
+  .tune button:not(:disabled):active{background:#38bdf8;color:#081018}
   .tune .row{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
   .lc{
     background:#161e27;border:1px solid #293644;border-radius:10px;
     padding:10px 12px;margin:12px 0;width:100%;
   }
-  .lc-title{display:block;margin-bottom:6px;color:#fdba74;font-weight:700;font-size:12px}
   .lh{display:flex;align-items:center;gap:8px;margin-bottom:6px}
   .lh b{flex:1;font-size:12px;color:#fdba74}
   .lh i{font-style:normal;color:#ff897d;font-size:10px}
@@ -445,6 +468,10 @@
       this.lastDrawn = -1; this.completed = false; this.ready = false; this.sec = null;
       this.manualT = null; this.dirty = true; this.snap = true; this.forceMob = null;
 
+      // Undo geçmişi
+      this.undoStack = [];
+      this.sliderDragging = false;
+
       // Açılış yavaş soldan yürüyüş & 1. üründen sonraki 2 adımlı yumuşak geçiş durumu
       this.introActive = false;
       this.introElapsed = 0;
@@ -483,6 +510,31 @@
         }
         if (this.tuneOn) this.renderTune();
       });
+    }
+
+    pushUndo() {
+      const snap = JSON.stringify({ cfg: CFG, mob: MOB });
+      if (this.undoStack.length && this.undoStack[this.undoStack.length - 1] === snap) return;
+      this.undoStack.push(snap);
+      if (this.undoStack.length > 50) this.undoStack.shift();
+      this.updateUndoBtn();
+    }
+
+    applyUndo() {
+      if (!this.undoStack.length) return;
+      const prev = JSON.parse(this.undoStack.pop());
+      Object.assign(CFG, prev.cfg);
+      Object.assign(MOB, prev.mob);
+      buildPos();
+      this.lastDrawn = -1;
+      this.resize();
+      this.renderTune();
+    }
+
+    updateUndoBtn() {
+      if (!this.tuneRoot) return;
+      const b = this.tuneRoot.querySelector('[data-act="undo"]');
+      if (b) b.disabled = this.undoStack.length === 0;
     }
 
     requestCruiseStep() {
@@ -749,7 +801,7 @@
         this.setCharOffset(0);
       }
 
-      // 1) İntro: Karakterler yavaşça soldan sahneye yürür (yumuşak yavaşlama eğrisi ile)
+      // 1) İntro: Karakterler yavaşça soldan girerken dünya katmanları videonun gerçek zamanıyla akıcı akar (atlama olmaz)
       let introWalking = false;
       if (!manual && this.introActive) {
         if (dpx > 2.5) {
@@ -781,12 +833,13 @@
               try { vid.currentTime = targetIntroT; } catch (e) {}
             }
           }
+          this.tv = vid.currentTime;
+          this.V = this.tv;
         } else {
           this.introActive = false;
           this.setCharOffset(0);
           if (!vid.paused) vid.pause();
-          const handoffT = clamp(vid.currentTime > 0.1 ? vid.currentTime : clipSec, 0, clipSec + 0.1);
-          try { vid.currentTime = handoffT; } catch (e) {}
+          const handoffT = vid.currentTime;
           this.V = handoffT;
           this.tv = handoffT;
           this.rate = 0;
@@ -871,12 +924,11 @@
 
       if (vid.currentTime !== this.lastDrawn) { this.draw(); this.lastDrawn = vid.currentTime; }
 
-      const sceneT = introWalking ? 0 : this.tv;
-      const s = H / 1080, Pp = pos(sceneT) * s;
+      const s = H / 1080, Pp = pos(this.tv) * s;
       let changed = this.dirty; this.dirty = false;
       for (const id of MOVERS) {
         const l = this.layerCfg(id), tgt = Pp * l.speed;
-        const k = (l.lag > 0 && !this.snap) ? 1 - Math.exp(-dt / l.lag) : 1;
+        const k = (l.lag > 0 && !this.snap && !introWalking) ? 1 - Math.exp(-dt / l.lag) : 1;
         const nc = this.cur[id] + (tgt - this.cur[id]) * k;
         if (Math.abs(nc - this.cur[id]) > 0.004) changed = true;
         this.cur[id] = nc;
@@ -915,7 +967,7 @@
       else if (sc.filter) { sc.filter = ''; sc.opacity = ''; }
     }
 
-    // ───────── Wix Canlı Layout Paneli (Masaüstü & Mobil Ayrı Düzenleme) ─────────
+    // ───────── Wix Canlı Layout Paneli (Sadece Thumb Sürüklemeli & Undo Destekli) ─────────
     initTune() {
       const root = dock.mount({ id: 'scroll', css: TUNE_CSS });
       this.tuneRoot = root;
@@ -923,6 +975,17 @@
       root.addEventListener('touchstart', (e) => { focusSelf(); e.stopPropagation(); }, { passive: true });
       root.addEventListener('touchmove', (e) => { e.stopPropagation(); }, { passive: true });
       root.addEventListener('mousedown', focusSelf);
+
+      const endDrag = () => { this.sliderDragging = false; };
+      root.addEventListener('pointerdown', (e) => {
+        if (e.target && e.target.matches('input[type=range]')) {
+          this.sliderDragging = true;
+          if (!e.target.dataset.time) this.pushUndo();
+        }
+      });
+      window.addEventListener('pointerup', endDrag);
+      window.addEventListener('pointercancel', endDrag);
+
       const gf = document.createElement('div'), gh = document.createElement('div'), gc = document.createElement('div');
       gf.className = 'g gh'; gh.className = 'g gv'; gc.className = 'g gv';
       gf.style.background = '#ff4d4d'; gh.style.background = '#e0a800'; gc.style.background = '#2aa86b';
@@ -936,6 +999,7 @@
 
       root.addEventListener('input', (e) => {
         const t = e.target, d = t.dataset, m = this.isMob();
+        if (!this.sliderDragging) return;
         if (d.time != null) {
           this.manualT = +t.value; this.vid.currentTime = this.manualT; this.tv = this.manualT; this.snap = true;
         } else if (d.wg) {
@@ -964,13 +1028,15 @@
         if (b && b.dataset.act === 'min') { dock.toggle('scroll'); return; }
         dock.activate('scroll');
         if (t.dataset.vis) {
+          this.pushUndo();
           if (m && MOB.layers[t.dataset.vis]) MOB.layers[t.dataset.vis].vis = t.checked;
           else CFG.layers[t.dataset.vis].vis = t.checked;
           this.resize(); return;
         }
         if (!b) return;
         const a = b.dataset.act, id = b.dataset.l, o = CFG.order, i = o.indexOf(id);
-        if (a === 'modeDesk') { this.forceMob = false; this.resize(); this.renderTune(); }
+        if (a === 'undo') { this.applyUndo(); }
+        else if (a === 'modeDesk') { this.forceMob = false; this.resize(); this.renderTune(); }
         else if (a === 'modeMob') { this.forceMob = true; this.resize(); this.renderTune(); }
         else if (a === 'jump') { this.manualT = +b.dataset.v; this.vid.currentTime = this.manualT; this.tv = this.manualT; this.snap = true; this.renderTune(); }
         else if (a === 'live') {
@@ -984,12 +1050,13 @@
           this.pendingStep = false;
           this.renderTune();
         }
-        else if (a === 'up') { CFG.upWalks = !CFG.upWalks; this.renderTune(); }
+        else if (a === 'up') { this.pushUndo(); CFG.upWalks = !CFG.upWalks; this.renderTune(); }
         else if (a === 'dbg') { this.dbg = !this.dbg; this.lastDrawn = -1; this.renderTune(); }
-        else if (a === 'theme') { CFG.theme = CFG.theme === 'light' ? 'dark' : 'light'; this.resize(); this.renderTune(); }
-        else if (a === 'front' && i < o.length - 1) { [o[i], o[i + 1]] = [o[i + 1], o[i]]; this.resize(); this.renderTune(); }
-        else if (a === 'back' && i > 0) { [o[i], o[i - 1]] = [o[i - 1], o[i]]; this.resize(); this.renderTune(); }
+        else if (a === 'theme') { this.pushUndo(); CFG.theme = CFG.theme === 'light' ? 'dark' : 'light'; this.resize(); this.renderTune(); }
+        else if (a === 'front' && i < o.length - 1) { this.pushUndo(); [o[i], o[i + 1]] = [o[i + 1], o[i]]; this.resize(); this.renderTune(); }
+        else if (a === 'back' && i > 0) { this.pushUndo(); [o[i], o[i - 1]] = [o[i - 1], o[i]]; this.resize(); this.renderTune(); }
         else if (a === 'reset') {
+          this.pushUndo();
           Object.assign(CFG, JSON.parse(DEF_CFG));
           Object.assign(MOB, JSON.parse(DEF_MOB));
           buildPos(); this.resize(); this.renderTune();
@@ -998,7 +1065,7 @@
           const out = { desktop: CFG, mobile: MOB };
           const txt = JSON.stringify(out);
           (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).catch(() => prompt('Kopyala:', txt));
-          b.textContent = 'KOPYALANDI'; setTimeout(() => { b.textContent = 'DEĞERLERİ KOPYALA'; }, 1500);
+          b.textContent = 'KOPYALANDI'; setTimeout(() => { b.textContent = 'KOPYALA'; }, 1500);
         }
       });
       this.renderTune();
@@ -1072,8 +1139,12 @@
       this.tuneRoot.innerHTML = `
         <div class="th">
           <button data-act="min">${isMin ? '+' : '–'}</button>
-          <span class="th-title">SAHNE & GRUP AYARI (${m ? 'MOBİL' : 'MASAÜSTÜ'})</span>
-          <div class="th-btns"><button data-act="reset">SIFIRLA</button><button data-act="copy">KOPYALA</button></div>
+          <span class="th-title">SAHNE (${m ? 'MOBİL' : 'MASAÜSTÜ'})</span>
+          <div class="th-btns">
+            <button data-act="undo" title="Geri Al (Undo)" ${this.undoStack.length === 0 ? 'disabled' : ''}>↶</button>
+            <button data-act="reset">SIFIRLA</button>
+            <button data-act="copy">KOPYALA</button>
+          </div>
         </div>
         <div class="tb">
           <div class="row">

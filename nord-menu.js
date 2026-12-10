@@ -1,7 +1,7 @@
-/* NORD VANGARD flag menu | Wix Studio Custom Element | tag name: nord-flag */
+/* NORD VANGARD flag menu | Wix Studio Custom Element | tag name: nord-menu */
 (() => {
   'use strict';
-  if (customElements.get('nord-flag')) return;
+  if (customElements.get('nord-menu')) return;
 
   const CFG = {
     videos: {
@@ -26,6 +26,10 @@
     keyLo: 0.4,
     keyHi: 0.44,
     spill: 0.2,
+    // Video Renk Tonlama Ayarları
+    temp: 0,        // Renk sıcaklığı (-1 soğuk / mavi <-> +1 sıcak / sarı-turuncu)
+    vibrance: 1,    // Canlılık / doygunluk (0 siyah-beyaz, 1 normal, 2 yüksek)
+    contrast: 1,    // Kontrast (0.5 düşük, 1 normal, 1.8 yüksek)
     items: [
       { id: 'item1', label: 'ÜRÜNLER',   href: '/urunler',   top: 0.25, height: 0.12 },
       { id: 'item2', label: 'HİKAYEMİZ', href: '/hikayemiz', top: 0.39, height: 0.07 },
@@ -34,7 +38,6 @@
   };
 
   const DEF_CFG = JSON.stringify(CFG);
-  const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
 
   const CSS = `
   :host{display:block;position:relative;width:100%;height:100%;overflow:visible;pointer-events:none;user-select:none;-webkit-user-select:none}
@@ -60,16 +63,16 @@
     touch-action:none;
   }
   .zone.dbg-item{
-    outline:1px dashed rgba(56,189,248,.85);
-    background:rgba(56,189,248,.16);
+    outline:1px dashed rgba(56,189,248,.9);
+    background:rgba(56,189,248,.18);
   }
   .zone.dbg-close{
-    outline:1px dashed rgba(248,113,113,.85);
-    background:rgba(248,113,113,.16);
+    outline:1px dashed rgba(248,113,113,.9);
+    background:rgba(248,113,113,.18);
   }
   .zone.dbg-tip{
-    outline:1px dashed rgba(52,211,153,.85);
-    background:rgba(52,211,153,.16);
+    outline:1px dashed rgba(52,211,153,.9);
+    background:rgba(52,211,153,.18);
   }
   video{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
   `;
@@ -89,17 +92,17 @@
   .tune.min{height:52px;max-height:52px;border:1px solid #38bdf8;border-radius:10px;cursor:pointer}
   .tune.min .tb{display:none}
   .th{
-    display:flex;align-items:center;justify-content:space-between;gap:8px;
-    padding:8px 12px;background:#182029;
+    display:flex;align-items:center;justify-content:space-between;gap:6px;
+    padding:8px 10px;background:#182029;
     border-bottom:1px solid #2b3846;
     flex-shrink:0;width:100%;
   }
   .th-title{
-    font-weight:700;font-size:12px;letter-spacing:.05em;
+    font-weight:700;font-size:11px;letter-spacing:.04em;
     color:#7dd3fc;flex:1;min-width:0;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   }
-  .th-btns{display:flex;gap:6px;flex-shrink:0}
+  .th-btns{display:flex;gap:5px;flex-shrink:0;align-items:center}
   .tb{
     flex:1 1 auto;width:100%;
     overflow-y:auto;overflow-x:hidden;
@@ -113,25 +116,55 @@
     color:#38bdf8;border-bottom:1px solid #273442;
   }
   .tune h4:first-child{margin-top:2px}
-  .sl-row{margin:10px 0;padding:2px 0;width:100%}
+  .sl-row{margin:12px 0;padding:4px 0;width:100%}
   .sl-head{
     display:flex;justify-content:space-between;align-items:center;gap:8px;
-    margin-bottom:4px;font-size:12px;color:#e2e8f0;
+    margin-bottom:6px;font-size:12px;color:#e2e8f0;
   }
   .sl-name{font-weight:600}
   .sl-val{font-variant-numeric:tabular-nums;font-weight:700;color:#7dd3fc;flex-shrink:0}
+
+  /* ── Sadece yuvarlak ayar butonundan (thumb) sürüklenebilen slider ── */
   .tune input[type=range]{
+    -webkit-appearance:none;appearance:none;
     display:block;width:100%;height:26px;margin:0;
-    accent-color:#38bdf8;touch-action:pan-x;
+    background:transparent;
+    pointer-events:none;
+    touch-action:pan-y;
   }
+  .tune input[type=range]::-webkit-slider-runnable-track{
+    height:6px;border-radius:999px;background:#2b3846;border:1px solid #3b4c5e;
+    pointer-events:none;
+  }
+  .tune input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;
+    width:22px;height:22px;margin-top:-9px;
+    border-radius:50%;background:#38bdf8;border:2px solid #0b1219;
+    box-shadow:0 2px 6px rgba(0,0,0,.6);
+    pointer-events:auto;cursor:grab;touch-action:none;
+  }
+  .tune input[type=range]::-webkit-slider-thumb:active{cursor:grabbing;background:#7dd3fc;transform:scale(1.1)}
+  .tune input[type=range]::-moz-range-track{
+    height:6px;border-radius:999px;background:#2b3846;border:1px solid #3b4c5e;
+    pointer-events:none;
+  }
+  .tune input[type=range]::-moz-range-thumb{
+    width:22px;height:22px;border-radius:50%;background:#38bdf8;border:2px solid #0b1219;
+    box-shadow:0 2px 6px rgba(0,0,0,.6);
+    pointer-events:auto;cursor:grab;touch-action:none;
+  }
+  .tune input[type=range]::-moz-range-thumb:active{cursor:grabbing;background:#7dd3fc}
+
   .tune button{
-    padding:6px 10px;font-size:11px;font-weight:700;
+    padding:6px 9px;font-size:11px;font-weight:700;
     background:#24303c;color:#f8fafc;
     border:1px solid #475569;border-radius:7px;
-    cursor:pointer;min-height:34px;
+    cursor:pointer;min-height:32px;
+    display:inline-flex;align-items:center;justify-content:center;gap:4px;
   }
+  .tune button:disabled{opacity:.38;cursor:not-allowed}
   .tune button.act{background:#2aa86b;border-color:#2aa86b;color:#08140d}
-  .tune button:active{background:#38bdf8;color:#081018}
+  .tune button:not(:disabled):active{background:#38bdf8;color:#081018}
   .tune .row{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
   .lc{
     background:#161e27;border:1px solid #293644;border-radius:10px;
@@ -190,7 +223,7 @@
     return g;
   })();
 
-  class NordFlag extends HTMLElement {
+  class NordMenu extends HTMLElement {
     connectedCallback() {
       if (!this.built) { this.built = true; this.build(); }
       this.onResize = this.onResize || (() => this.layout());
@@ -229,6 +262,9 @@
       this.activeKey = 'drop';
       this.idleTimer = null;
       this.dbgZones = false;
+      this.needsDraw = true;
+      this.undoStack = [];
+      this.sliderDragging = false;
       this.tick = this.tick.bind(this);
 
       this.vids = {};
@@ -245,7 +281,14 @@
             this.cv.width = v.videoWidth;
             this.cv.height = v.videoHeight;
           }
+          if (k === 'drop' && this.state === 'closed') {
+            try { v.currentTime = 0.02; } catch (e) {}
+          }
+          this.needsDraw = true;
         });
+
+        v.addEventListener('loadeddata', () => { this.needsDraw = true; });
+        v.addEventListener('seeked', () => { this.needsDraw = true; });
 
         v.addEventListener('ended', () => {
           if (k === 'drop' && this.state === 'dropping') {
@@ -259,7 +302,8 @@
           } else if (k === 'retract' && this.state === 'retracting') {
             this.state = 'closed';
             this.activeKey = 'drop';
-            try { this.vids.drop.currentTime = 0; } catch (e) {}
+            try { this.vids.drop.currentTime = 0.02; } catch (e) {}
+            this.needsDraw = true;
             this.layout();
           }
         });
@@ -273,6 +317,29 @@
       if (this.tuneOn) this.initTune();
     }
 
+    pushUndo() {
+      const snap = JSON.stringify(CFG);
+      if (this.undoStack.length && this.undoStack[this.undoStack.length - 1] === snap) return;
+      this.undoStack.push(snap);
+      if (this.undoStack.length > 50) this.undoStack.shift();
+      this.updateUndoBtn();
+    }
+
+    applyUndo() {
+      if (!this.undoStack.length) return;
+      const prev = JSON.parse(this.undoStack.pop());
+      Object.assign(CFG, prev);
+      this.needsDraw = true;
+      this.layout();
+      this.renderTune();
+    }
+
+    updateUndoBtn() {
+      if (!this.tuneRoot) return;
+      const b = this.tuneRoot.querySelector('[data-act="undo"]');
+      if (b) b.disabled = this.undoStack.length === 0;
+    }
+
     setupGL() {
       const gl = this.cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false });
       if (!gl) return;
@@ -280,7 +347,7 @@
       const prog = gl.createProgram();
       gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,1.-(p.y*.5+.5));gl_Position=vec4(p,0.,1.);}'));
       gl.attachShader(prog, sh(gl.FRAGMENT_SHADER,
-        'precision mediump float;varying vec2 v;uniform sampler2D t;uniform vec3 k;' +
+        'precision mediump float;varying vec2 v;uniform sampler2D t;uniform vec3 k;uniform vec3 ccAdj;' +
         'vec2 cc(vec3 c){return vec2(-0.169*c.r-0.331*c.g+0.5*c.b,0.5*c.r-0.419*c.g-0.081*c.b);}' +
         'void main(){' +
         'vec4 c=texture2D(t,v);' +
@@ -290,7 +357,15 @@
         'a=a<.05?0.:a;' +
         'float m=max(c.r,c.b);' +
         'c.g=mix(c.g,min(c.g,m),k.z);' +
-        'gl_FragColor=vec4(c.rgb*a,a);}'));
+        // Renk Sıcaklığı (ccAdj.x), Canlılık / Vibrance (ccAdj.y), Kontrast (ccAdj.z)
+        'vec3 rgb=c.rgb;' +
+        'rgb.r=clamp(rgb.r+ccAdj.x*0.14,0.,1.);' +
+        'rgb.b=clamp(rgb.b-ccAdj.x*0.14,0.,1.);' +
+        'float luma=dot(rgb,vec3(0.299,0.587,0.114));' +
+        'rgb=mix(vec3(luma),rgb,ccAdj.y);' +
+        'rgb=(rgb-0.5)*ccAdj.z+0.5;' +
+        'rgb=clamp(rgb,0.,1.);' +
+        'gl_FragColor=vec4(rgb*a,a);}'));
       gl.linkProgram(prog); gl.useProgram(prog);
       const buf = gl.createBuffer();
       gl.bindBuffer(gl.ARRAY_BUFFER, buf);
@@ -305,6 +380,7 @@
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.uniform1i(gl.getUniformLocation(prog, 't'), 0);
       this.uK = gl.getUniformLocation(prog, 'k');
+      this.uCC = gl.getUniformLocation(prog, 'ccAdj');
       this.gl = gl;
     }
 
@@ -317,6 +393,7 @@
           this.cv.height = v.videoHeight;
         }
         gl.uniform3f(this.uK, CFG.keyLo, CFG.keyHi, CFG.spill);
+        gl.uniform3f(this.uCC, CFG.temp, CFG.vibrance, CFG.contrast);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, v);
         gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
         gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
@@ -330,8 +407,10 @@
       Object.values(this.vids).forEach((ov) => { if (ov !== v && !ov.paused) ov.pause(); });
       this.activeKey = key;
       this.state = nextState;
+      this.needsDraw = true;
       try { v.currentTime = 0; } catch (e) {}
-      v.play().catch(() => {});
+      const p = v.play();
+      if (p && p.catch) p.catch(() => {});
       this.layout();
     }
 
@@ -361,22 +440,27 @@
     }
 
     bindEvents() {
-      let startY = 0, dragging = false;
+      let startY = 0, activeZone = null;
 
-      const onPointerDown = (e) => {
-        startY = e.clientY;
-        dragging = true;
+      const onDown = (e) => {
+        const z = e.target && e.target.closest && e.target.closest('.zone');
+        if (!z) return;
+        startY = e.clientY != null ? e.clientY : (e.touches && e.touches[0] ? e.touches[0].clientY : 0);
+        activeZone = z;
       };
-      const onPointerUp = (e) => {
-        if (!dragging) return;
-        dragging = false;
-        const dy = e.clientY - startY;
+
+      const onUp = (e) => {
+        if (!activeZone) return;
+        const z = activeZone;
+        activeZone = null;
+        const endY = e.clientY != null ? e.clientY : (e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientY : startY);
+        const dy = endY - startY;
+
         if (Math.abs(dy) >= CFG.dragThresholdPx) {
           if (dy > 0 && this.state === 'closed') { this.openMenu(); return; }
           if (dy < 0 && this.state !== 'closed') { this.closeMenu(); return; }
         }
-        const z = e.target.closest && e.target.closest('.zone');
-        if (!z) return;
+
         const type = z.dataset.z;
         if (type === 'tip') {
           if (this.state === 'closed') this.openMenu();
@@ -392,8 +476,15 @@
         }
       };
 
-      this.wrap.addEventListener('pointerdown', onPointerDown);
-      this.wrap.addEventListener('pointerup', onPointerUp);
+      if (window.PointerEvent) {
+        this.wrap.addEventListener('pointerdown', onDown);
+        window.addEventListener('pointerup', onUp);
+      } else {
+        this.wrap.addEventListener('touchstart', onDown, { passive: true });
+        window.addEventListener('touchend', onUp, { passive: true });
+        this.wrap.addEventListener('mousedown', onDown);
+        window.addEventListener('mouseup', onUp);
+      }
     }
 
     layout() {
@@ -423,12 +514,17 @@
         el.style.display = isOpen ? 'block' : 'none';
         el.classList.toggle('dbg-item', this.dbgZones);
       });
+      this.needsDraw = true;
     }
 
     tick(now) {
       this._raf = requestAnimationFrame(this.tick);
       this.lastNow = now;
-      this.draw();
+      const v = this.vids[this.activeKey];
+      if (v && (!v.paused || this.needsDraw)) {
+        this.draw();
+        if (v.paused) this.needsDraw = false;
+      }
     }
 
     initTune() {
@@ -438,10 +534,22 @@
       root.addEventListener('touchmove', (e) => { e.stopPropagation(); }, { passive: true });
       root.addEventListener('mousedown', () => dock.raise('flag'));
 
+      const endDrag = () => { this.sliderDragging = false; };
+      root.addEventListener('pointerdown', (e) => {
+        if (e.target && e.target.matches('input[type=range]')) {
+          this.sliderDragging = true;
+          this.pushUndo();
+        }
+      });
+      window.addEventListener('pointerup', endDrag);
+      window.addEventListener('pointercancel', endDrag);
+
       root.addEventListener('input', (e) => {
         const t = e.target, d = t.dataset;
+        if (!this.sliderDragging) return;
         if (d.g) {
           CFG[d.g] = +t.value;
+          this.needsDraw = true;
           this.layout();
         } else if (d.item != null) {
           CFG.items[+d.item][d.f] = +t.value;
@@ -457,12 +565,13 @@
         const a = b.dataset.act;
         if (a === 'min') { dock.toggle('flag'); return; }
         dock.activate('flag');
-        if (a === 'open') this.openMenu();
+        if (a === 'undo') this.applyUndo();
+        else if (a === 'open') this.openMenu();
         else if (a === 'close') this.closeMenu();
         else if (a === 'react') this.reactMenu();
         else if (a === 'dbg') { this.dbgZones = !this.dbgZones; this.layout(); this.renderTune(); }
-        else if (a === 'nav') { CFG.enableNav = !CFG.enableNav; this.renderTune(); }
-        else if (a === 'reset') { Object.assign(CFG, JSON.parse(DEF_CFG)); this.layout(); this.renderTune(); }
+        else if (a === 'nav') { this.pushUndo(); CFG.enableNav = !CFG.enableNav; this.renderTune(); }
+        else if (a === 'reset') { this.pushUndo(); Object.assign(CFG, JSON.parse(DEF_CFG)); this.needsDraw = true; this.layout(); this.renderTune(); }
         else if (a === 'copy') {
           const txt = JSON.stringify(CFG);
           (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).catch(() => prompt('Kopyala:', txt));
@@ -479,6 +588,11 @@
           <div class="sl-head"><span class="sl-name">${name}</span><span class="sl-val">${(+v).toFixed(2)}</span></div>
           <input type="range" ${attrs} min="${a}" max="${b}" step="${st}" value="${v}">
         </div>`;
+      const GC = [
+        ['temp', 'renk sıcaklığı', -1, 1, 0.02, CFG.temp],
+        ['vibrance', 'canlılık', 0, 2, 0.02, CFG.vibrance],
+        ['contrast', 'kontrast', 0.4, 2, 0.02, CFG.contrast]
+      ];
       const G = [
         ['flagScale', 'bayrak ölçek', 0.6, 2.0, 0.02, CFG.flagScale],
         ['idleCloseSec', 'otomatik kapanma sn', 0, 15, 0.5, CFG.idleCloseSec],
@@ -500,7 +614,11 @@
         <div class="th">
           <button data-act="min">${isMin ? '+' : '–'}</button>
           <span class="th-title">BAYRAK MENÜ AYARI</span>
-          <div class="th-btns"><button data-act="reset">SIFIRLA</button><button data-act="copy">KOPYALA</button></div>
+          <div class="th-btns">
+            <button data-act="undo" title="Geri Al (Undo)" ${this.undoStack.length === 0 ? 'disabled' : ''}>↶</button>
+            <button data-act="reset">SIFIRLA</button>
+            <button data-act="copy">KOPYALA</button>
+          </div>
         </div>
         <div class="tb">
           <div class="row">
@@ -510,6 +628,8 @@
             <button data-act="dbg" class="${this.dbgZones ? 'act' : ''}">ALANLAR: ${this.dbgZones ? 'AÇIK' : 'KAPALI'}</button>
             <button data-act="nav">LİNK: ${CFG.enableNav ? 'AÇIK' : 'KAPALI'}</button>
           </div>
+          <h4>VİDEO RENK AYARLARI</h4>
+          ${GC.map(([k, n, a, b, st, v]) => sl(`data-g="${k}"`, n, a, b, st, v)).join('')}
           <h4>GENEL & GÖLGE & KEY</h4>
           ${G.map(([k, n, a, b, st, v]) => sl(`data-g="${k}"`, n, a, b, st, v)).join('')}
           <h4>MENÜ ÖĞELERİ</h4>
@@ -523,5 +643,5 @@
     }
   }
 
-  customElements.define('nord-flag', NordFlag);
+  customElements.define('nord-menu', NordMenu);
 })();
