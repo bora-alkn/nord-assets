@@ -20,9 +20,9 @@
     slopeDeg: 16.3,
     charX: 0.26,
 
-    // Açılış & İki Adımlı Akıcı Geçiş Süreleri
-    introWalkSec: 1.8,
-    cruiseStepSec: 1.75,
+    // Açılış & İki Adımlı Akıcı Geçiş Ayarları
+    introWalkSec: 1.9,
+    cruiseStepSec: 1.85,
 
     // Kart Görseli, Zamanlama, Blur & Oval Buton Ayarları
     cardX: 0.41,
@@ -98,16 +98,16 @@
   const D = CFG.video.duration;
   const FIRST_T = PRODUCTS[0].t; // 1. ürün kartı durağı (5 sn)
 
-  // 1. üründen sonraki 2 adımlı durak noktaları (orta nokta + sonraki ürün durağı)
+  // 1. ürün kartından sonraki 2 adımlı durak noktaları (iki ürün arasının tam ortası + sonraki ürün durağı)
   const CRUISE_STOPS = (() => {
     const stops = [];
     for (let i = 0; i < PRODUCTS.length - 1; i++) {
       const a = PRODUCTS[i].t;
       const b = PRODUCTS[i + 1].t;
-      stops.push((a + b) * 0.5); // İki ürün arasının tam yarısı
-      stops.push(b);             // Sonraki ürünün durma noktası
+      stops.push((a + b) * 0.5);
+      stops.push(b);
     }
-    stops.push(D);               // Son üründen çıkış noktası
+    stops.push(D);
     return stops;
   })();
 
@@ -347,6 +347,7 @@
     disconnectedCallback() {
       cancelAnimationFrame(this._raf);
       removeEventListener('resize', this.onResize);
+      if (this._unbindGestures) this._unbindGestures();
     }
 
     isMob() {
@@ -437,14 +438,18 @@
       // Açılış soldan yürüyüş & 1. üründen sonraki 2 adımlı yumuşak geçiş durumu
       this.introActive = false;
       this.introElapsed = 0;
-      this.introOffset = 0;
-      this.lastIntroOffset = null;
+      this.introSeekClock = 0;
+      this.lastCharOffset = null;
+      this.cruiseUnlocked = false;
       this.cruiseIdx = -1;
       this.cruiseAnim = null;
       this.cruiseCooldown = 0;
+      this.pendingStep = false;
+      this.gestureLock = false;
 
       this.setupVideo(r);
       this.setupGL();
+      this.bindGestures();
       this.tuneOn = /[?&]tune/.test(location.search);
       if (this.tuneOn) this.initTune();
 
@@ -458,20 +463,74 @@
         this.V = Math.min(D, p0 / this.active().holdEnd * D);
         try { this.vid.currentTime = this.V; } catch (e) {}
         this.tv = this.V; this.lastP = p0; this.snap = true;
-        if (p0 < 0.03 && !this.tuneOn) {
+        this.ready = true;
+        this.loader.classList.add('hide');
+
+        // Loader kalktıktan hemen sonra soldan yürüyerek girişi başlat
+        if (p0 < 0.08) {
           this.startIntro();
         } else {
           this.setCharOffset(0);
+          if (this.V >= FIRST_T - 0.15) this.cruiseUnlocked = true;
         }
         if (this.tuneOn) this.renderTune();
-        this.ready = true;
-        this.loader.classList.add('hide');
       });
     }
 
+    bindGestures() {
+      let touchY = 0;
+      let touchConsumed = false;
+
+      const unlockVideo = () => {
+        if (!this.vid) return;
+        try {
+          if (this.vid.paused && (this.introActive || this.cruiseAnim || this.rate > 0.04)) {
+            this.vid.play().catch(() => {});
+          }
+        } catch (e) {}
+      };
+
+      const onTouchStart = (e) => {
+        unlockVideo();
+        if (!e.touches || !e.touches.length) return;
+        touchY = e.touches[0].clientY;
+        touchConsumed = false;
+      };
+
+      const onTouchMove = (e) => {
+        if (!e.touches || !e.touches.length || touchConsumed) return;
+        const dy = touchY - e.touches[0].clientY; // Aşağı scroll = parmak yukarı hareketi (dy > 0)
+        if (dy > 16) {
+          touchConsumed = true;
+          if (this.cruiseUnlocked && this.manualT == null && !this.completed) {
+            this.pendingStep = true;
+          }
+        }
+      };
+
+      const onWheel = (e) => {
+        unlockVideo();
+        if (e.deltaY > 12) {
+          if (this.cruiseUnlocked && this.manualT == null && !this.completed) {
+            this.pendingStep = true;
+          }
+        }
+      };
+
+      window.addEventListener('touchstart', onTouchStart, { passive: true });
+      window.addEventListener('touchmove', onTouchMove, { passive: true });
+      window.addEventListener('wheel', onWheel, { passive: true });
+
+      this._unbindGestures = () => {
+        window.removeEventListener('touchstart', onTouchStart);
+        window.removeEventListener('touchmove', onTouchMove);
+        window.removeEventListener('wheel', onWheel);
+      };
+    }
+
     setCharOffset(px) {
-      if (this.lastIntroOffset === px) return;
-      this.lastIntroOffset = px;
+      if (this.lastCharOffset === px) return;
+      this.lastCharOffset = px;
       const tr = `translateX(-50%) translate3d(${px.toFixed(1)}px,0,0)`;
       this.cv.style.transform = tr;
       this.shadow.style.transform = tr;
@@ -480,17 +539,37 @@
     startIntro() {
       if (CFG.introWalkSec <= 0.05) {
         this.introActive = false;
-        this.introOffset = 0;
         this.setCharOffset(0);
         return;
       }
       const A = this.active();
       const chL = this.layerCfg('chars');
-      const startOff = -((A.charX * this.W) + (chL.size * this.H * 0.55));
+      const startOff = -((A.charX * this.W) + (chL.size * this.H * 0.6));
       this.introActive = true;
       this.introElapsed = 0;
-      this.introOffset = startOff;
+      this.introSeekClock = 0;
       this.setCharOffset(startOff);
+      try {
+        this.vid.currentTime = 0.02;
+        this.vid.playbackRate = 1.0;
+        this.vid.play().catch(() => {});
+      } catch (e) {}
+    }
+
+    triggerNextCruiseStep() {
+      if (this.cruiseCooldown > 0 || this.completed) return false;
+      const nextIdx = this.cruiseIdx + 1;
+      if (nextIdx >= CRUISE_STOPS.length) return false;
+
+      const startT = Math.max(this.vid.currentTime, this.tv, this.V);
+      const endT = CRUISE_STOPS[nextIdx];
+      const distT = Math.max(endT - startT, 0.25);
+      const dur = clamp((distT / 4.0) * CFG.cruiseStepSec, 0.9, 3.0);
+
+      this.cruiseIdx = nextIdx;
+      this.cruiseAnim = { from: startT, to: endT, elapsed: 0, dur };
+      this.cruiseCooldown = 0.45;
+      return true;
     }
 
     setupVideo(r) {
@@ -575,9 +654,9 @@
 
     restart() {
       this.V = 0; this.tv = 0; this.rate = 0; this.completed = false; this.leftEnd = false; this.snap = true; this.lastDrawn = -1;
-      this.cruiseIdx = -1; this.cruiseAnim = null; this.cruiseCooldown = 0;
+      this.cruiseUnlocked = false; this.cruiseIdx = -1; this.cruiseAnim = null; this.cruiseCooldown = 0; this.pendingStep = false;
       try { this.vid.currentTime = 0; } catch (e) {}
-      if (!this.tuneOn) this.startIntro();
+      this.startIntro();
     }
 
     resize() {
@@ -646,41 +725,43 @@
       if (manual) {
         this.introActive = false;
         this.cruiseAnim = null;
+        this.pendingStep = false;
         this.setCharOffset(0);
       }
 
       // 1) Sayfa başlangıcında soldan yürüyerek geliş (paralaks katmanlar sabit, sadece karakter yürür)
       let introWalking = false;
       if (!manual && this.introActive) {
-        if (dpx > 2) {
-          // Kullanıcı erkenden scroll yaparsa giriş yürüyüşü yumuşakça tamamlanır
-          this.introElapsed = Math.max(this.introElapsed, CFG.introWalkSec * 0.72);
+        if (dpx > 2.5) {
+          this.introElapsed = Math.max(this.introElapsed, CFG.introWalkSec * 0.78);
         }
         this.introElapsed += dt;
         const u = clamp(this.introElapsed / Math.max(CFG.introWalkSec, 0.1), 0, 1);
         const e = easeOutCubic(u);
         const chL = this.layerCfg('chars');
-        const startOff = -((A.charX * W) + (chL.size * H * 0.55));
-        this.introOffset = startOff * (1 - e);
-        this.setCharOffset(this.introOffset);
+        const startOff = -((A.charX * W) + (chL.size * H * 0.6));
+        this.setCharOffset(startOff * (1 - e));
 
         if (u < 1) {
           introWalking = true;
-          // Paralaks katmanları kaydırmadan video yürüyüş döngüsünü oynat
           const walkCycle = Math.min(FIRST_T * 0.85, 3.6);
-          const loopT = (this.introElapsed * 1.15) % walkCycle;
           if (vid.paused && vid.readyState >= 2) {
             vid.playbackRate = 1.0;
             vid.play().catch(() => {});
           }
-          if (vid.currentTime >= walkCycle) {
-            try { vid.currentTime = 0.05; } catch (e) {}
+          // Mobil autoplay kısıtlıysa videoyu adım adım ilerleterek yürüyüş karesini çiz
+          if (vid.paused && vid.readyState >= 2 && !vid.seeking) {
+            this.introSeekClock += dt;
+            if (this.introSeekClock >= 0.045) {
+              this.introSeekClock = 0;
+              try { vid.currentTime = (this.introElapsed * 1.1) % walkCycle; } catch (e) {}
+            }
+          } else if (vid.currentTime >= walkCycle) {
+            try { vid.currentTime = 0.04; } catch (e) {}
           }
         } else {
           this.introActive = false;
-          this.introOffset = 0;
           this.setCharOffset(0);
-          // Giriş yürüyüşü bittiğinde karakteri tam 0. saniye başlangıç duruşuna oturt
           if (!vid.paused) vid.pause();
           try { vid.currentTime = 0; } catch (e) {}
           this.V = 0;
@@ -690,46 +771,40 @@
         }
       }
 
-      // 2) Scroll & İki Adımlı Akıcı Geçiş Mantığı
+      // 2) Scroll & 1. Üründen Sonra 2 Adımlı Akıcı Geçiş Mantığı
       if (!manual && !introWalking) {
         if (this.cruiseCooldown > 0) this.cruiseCooldown = Math.max(0, this.cruiseCooldown - dt);
 
-        if (!this.completed && vid.currentTime >= D - 0.1) this.completed = true;
+        if (!this.completed && vid.currentTime >= D - 0.12) this.completed = true;
         if (prog >= 0.995) this.leftEnd = true;
 
         if ((this.completed || this.leftEnd) && prog < 0.03) {
           this.restart();
         } else if (!this.completed) {
-          // İlk ürün kartına (FIRST_T) kadar doğrudan scroll kontrolü
-          if (this.cruiseIdx < 0 && this.V < FIRST_T - 0.12 && !this.cruiseAnim) {
+          if (!this.cruiseUnlocked) {
+            // İlk ürün kartına (FIRST_T) kadar kullanıcının doğrudan scroll kontrolü
             if (dpx > 1.5 || (CFG.upWalks && dpx < -1.5)) {
               this.V = Math.min(FIRST_T, this.V + Math.abs(dprog) / Math.max(A.holdEnd, 0.2) * D * CFG.boost, vid.currentTime + CFG.backlog);
             }
-            // 1. ürün durağına ulaşıldığında sonraki adımlar için 2'li tetikleyici moduna geç
-            if (this.V >= FIRST_T - 0.12) {
+            if (this.V >= FIRST_T - 0.15) {
               this.V = FIRST_T;
+              this.cruiseUnlocked = true;
               this.cruiseIdx = -1;
-              this.cruiseCooldown = 0.35;
+              this.cruiseCooldown = 0.45;
+              this.pendingStep = false;
             }
           } else {
-            // 1. ürün kartından sonra: her yeni scroll tetikleyicisi bir sonraki durak noktasına (ara nokta veya ürün durağı) akıtır
-            const triggered = (dpx > 2.2) && (this.cruiseCooldown <= 0);
-            if (triggered) {
-              const nextIdx = this.cruiseIdx + 1;
-              if (nextIdx < CRUISE_STOPS.length) {
-                const startT = Math.max(vid.currentTime, this.tv, this.V);
-                const endT = CRUISE_STOPS[nextIdx];
-                const distT = Math.max(endT - startT, 0.2);
-                const dur = clamp((distT / 4.0) * CFG.cruiseStepSec, 0.85, 3.2);
-                this.cruiseIdx = nextIdx;
-                this.cruiseAnim = { from: startT, to: endT, elapsed: 0, dur };
-                this.cruiseCooldown = 0.42;
-              }
+            // 1. ürün kartından sonra: her yeni scroll hamlesi sıradaki durağa (orta nokta veya ürün durağı) akıtır
+            if (dpx > 2.2 && this.cruiseCooldown <= 0) {
+              this.pendingStep = true;
+            }
+            if (this.pendingStep && this.cruiseCooldown <= 0) {
+              this.pendingStep = false;
+              this.triggerNextCruiseStep();
             }
           }
         }
 
-        // Aktif bir otomatik akış (cruiseAnim) varsa V hedefini yumuşakça ilerlet ve sonunda yavaşça durdur
         if (this.cruiseAnim) {
           this.cruiseAnim.elapsed += dt;
           const u = clamp(this.cruiseAnim.elapsed / this.cruiseAnim.dur, 0, 1);
@@ -751,17 +826,24 @@
         if (allowed) this.rate = cap >= this.rate ? Math.min(cap, this.rate + dt / Math.max(CFG.attack, 0.02)) : cap;
         else this.rate += (0 - this.rate) * (1 - Math.exp(-dt / Math.max(CFG.release * 0.6, 0.05)));
 
-        if (manual) { if (!vid.paused) vid.pause(); }
-        else if (this.rate > 0.04 && vid.currentTime < D - 0.03) {
-          vid.playbackRate = clamp(this.rate, 0.0625, 4);
+        // Mobilde düşük playbackRate kare donmasını önlemek için akıcı taban hız koru
+        const minPlayRate = A.isMob ? 0.78 : 0.25;
+        if (manual) {
+          if (!vid.paused) vid.pause();
+        } else if (gap > 0.035 && this.rate > 0.05 && vid.currentTime < D - 0.03) {
+          vid.playbackRate = clamp(Math.max(this.rate, minPlayRate), 0.25, 4);
           if (vid.paused) vid.play().catch(() => {});
-        } else if (!vid.paused) vid.pause();
+        } else if (!vid.paused) {
+          vid.pause();
+        }
 
         if (!manual && !vid.paused && !vid.seeking) {
-          this.tv += dt * this.rate;
+          this.tv += dt * vid.playbackRate;
           const e = vid.currentTime - this.tv;
-          this.tv += Math.abs(e) > 0.3 ? e : e * 0.08;
-        } else this.tv += (vid.currentTime - this.tv) * 0.35;
+          this.tv += Math.abs(e) > 0.25 ? e : e * 0.12;
+        } else {
+          this.tv += (vid.currentTime - this.tv) * 0.35;
+        }
       }
 
       if (vid.currentTime !== this.lastDrawn) { this.draw(); this.lastDrawn = vid.currentTime; }
@@ -866,7 +948,16 @@
         if (a === 'modeDesk') { this.forceMob = false; this.resize(); this.renderTune(); }
         else if (a === 'modeMob') { this.forceMob = true; this.resize(); this.renderTune(); }
         else if (a === 'jump') { this.manualT = +b.dataset.v; this.vid.currentTime = this.manualT; this.tv = this.manualT; this.snap = true; this.renderTune(); }
-        else if (a === 'live') { this.manualT = null; this.V = this.vid.currentTime; this.completed = false; this.lastP = this.progress().p; this.renderTune(); }
+        else if (a === 'live') {
+          this.manualT = null;
+          this.V = this.vid.currentTime;
+          this.completed = false;
+          this.lastP = this.progress().p;
+          this.cruiseUnlocked = this.V >= FIRST_T - 0.15;
+          this.cruiseIdx = CRUISE_STOPS.findIndex(st => st > this.V + 0.2) - 1;
+          this.cruiseAnim = null;
+          this.renderTune();
+        }
         else if (a === 'up') { CFG.upWalks = !CFG.upWalks; this.renderTune(); }
         else if (a === 'dbg') { this.dbg = !this.dbg; this.lastDrawn = -1; this.renderTune(); }
         else if (a === 'theme') { CFG.theme = CFG.theme === 'light' ? 'dark' : 'light'; this.resize(); this.renderTune(); }
