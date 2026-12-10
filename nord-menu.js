@@ -29,7 +29,7 @@
     temp: 0.16,
     vibrance: 0.9,
     contrast: 0.82,
-    windStrength: 1.0,
+    windStrength: 0.45,
     items: [
       { id: 'item1', label: 'ÜRÜNLER',   href: '/urunler',   top: 0.25, height: 0.12 },
       { id: 'item2', label: 'HİKAYEMİZ', href: '/hikayemiz', top: 0.39, height: 0.07 },
