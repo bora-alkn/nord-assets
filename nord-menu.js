@@ -25,6 +25,10 @@
     shadowY: 1,
     shadowBlur: 6,
     shadowAlpha: 0.15,
+    flagSat: 1,        // bayrak canlılığı (1 = orijinal, >1 daha canlı)
+    flagBright: 1,     // parlaklık
+    flagContrast: 1,   // kontrast
+    flagHue: 0,        // ton kaydırma (derece)
     keyLo: 0.40,
     keyHi: 0.44,
     spill: 0.20,
@@ -587,7 +591,7 @@
 
     applyLayout() {
       this.wrap.style.transform = `scale(${CFG.flagScale})`;
-      this.cv.style.filter = `drop-shadow(${CFG.shadowX}px ${CFG.shadowY}px ${CFG.shadowBlur}px rgba(0, 0, 0, ${CFG.shadowAlpha}))`;
+      this.cv.style.filter = `saturate(${CFG.flagSat}) brightness(${CFG.flagBright}) contrast(${CFG.flagContrast}) hue-rotate(${CFG.flagHue}deg) drop-shadow(${CFG.shadowX}px ${CFG.shadowY}px ${CFG.shadowBlur}px rgba(0, 0, 0, ${CFG.shadowAlpha}))`;
       this.tipZone.style.top = (CFG.tipZoneTop * 100) + '%';
       this.tipZone.style.height = (CFG.tipZoneHeight * 100) + '%';
 
@@ -707,6 +711,11 @@
           ${sl('data-g="topCloseHeight"', 'Üst Kapat Boyu', 0.05, 0.3, 0.01, CFG.topCloseHeight)}
           ${sl('data-g="tipCloseTop"', 'Uç Kapat Üst %', 0.50, 0.85, 0.01, CFG.tipCloseTop)}
           ${sl('data-g="tipCloseHeight"', 'Uç Kapat Boyu', 0.08, 0.35, 0.01, CFG.tipCloseHeight)}
+          <h4>BAYRAK RENGİ</h4>
+          ${sl('data-g="flagSat"', 'Canlılık', 0.3, 2.8, 0.05, CFG.flagSat)}
+          ${sl('data-g="flagBright"', 'Parlaklık', 0.6, 1.6, 0.02, CFG.flagBright)}
+          ${sl('data-g="flagContrast"', 'Kontrast', 0.7, 1.7, 0.02, CFG.flagContrast)}
+          ${sl('data-g="flagHue"', 'Ton kaydırma (°)', -40, 40, 1, CFG.flagHue)}
           <h4>GÖLGE</h4>
           ${sl('data-g="shadowX"', 'Gölge Yatay', -15, 15, 1, CFG.shadowX)}
           ${sl('data-g="shadowY"', 'Gölge Dikey', 0, 20, 1, CFG.shadowY)}

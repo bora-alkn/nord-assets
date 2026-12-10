@@ -9,7 +9,7 @@
       const sc = document.currentScript || [...document.scripts].reverse().find(x => /nord-scroll\.js/.test(x.src));
       if (sc && sc.src) return sc.src.replace(/\/nord-scroll\.js.*$/, '');
     } catch (e) {}
-    return 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@4.3';
+    return 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@6.6';
   })();
 
   // ───────── MASAÜSTÜ AYARLARI (> 820px) ─────────
@@ -185,24 +185,137 @@
   .g{position:absolute;z-index:40;pointer-events:none}
   .gh{left:0;right:0;height:1px}
   .gv{top:0;bottom:0;width:1px}
-  .tune{position:absolute;top:8px;right:8px;bottom:8px;width:300px;max-width:calc(100vw - 16px);z-index:60;display:flex;flex-direction:column;background:rgba(10,12,14,.93);color:#eaf0f3;font:11px/1.3 system-ui,sans-serif;border:1px solid #2f3a42}
-  .tune.min{bottom:auto;width:auto}
-  .tune.min .tb{display:none}
-  .th{display:flex;justify-content:flex-start;align-items:center;gap:8px;padding:8px 10px;font-weight:700;letter-spacing:.12em}
-  .th button[data-act="min"]{min-width:26px;font-weight:700;font-size:13px;line-height:1;padding:4px 7px;flex-shrink:0}
-  .tb{overflow:auto;padding:0 10px 12px}
-  .tune h4{margin:14px 0 6px;font-size:10px;letter-spacing:.2em;color:#9fb7c6}
-  .tune label{display:grid;grid-template-columns:86px 1fr 40px;gap:6px;align-items:center;margin:3px 0}
-  .tune input[type=range]{width:100%;margin:0}
-  .tune output{text-align:right;color:#9fb7c6}
-  .tune button{padding:5px 8px;font-size:10px;letter-spacing:.08em;background:#2b333a;color:#eaf0f3;border:1px solid #46525c;cursor:pointer}
-  .tune button.act{background:#2aa86b;border-color:#2aa86b;color:#08140d;font-weight:700}
-  .tune .row{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
-  .lc{border:1px solid #2f3a42;padding:6px 8px;margin:6px 0}
-  .lh{display:flex;gap:4px;align-items:center;margin-bottom:4px}
-  .lh b{flex:1;font-size:11px}
-  .lh i{font-style:normal;color:#ff9d6e;font-size:9px}
-  @media (max-width:820px){ .tune{width:240px;left:auto;right:8px} .tune.min{width:auto} }`;
+  `;
+
+  const TUNE_CSS = `
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  .tune{
+    position:relative;width:100%;height:44vh;max-height:44vh;
+    display:flex;flex-direction:column;
+    background:#10151b;color:#f2f6fa;
+    font:13px/1.35 system-ui,-apple-system,sans-serif;
+    border-top:2px solid #38bdf8;
+    border-radius:14px 14px 0 0;
+    box-shadow:0 -8px 24px rgba(0,0,0,.75);
+    pointer-events:auto;touch-action:pan-y;overflow:hidden;
+  }
+  .tune.min{height:52px;max-height:52px;border:1px solid #38bdf8;border-radius:10px;cursor:pointer}
+  .tune.min .tb,.tune.min .status-bar{display:none}
+  .th{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    padding:8px 12px;background:#182029;
+    border-bottom:1px solid #2b3846;
+    flex-shrink:0;width:100%;
+  }
+  .th-title{
+    font-weight:700;font-size:12px;letter-spacing:.05em;
+    color:#7dd3fc;flex:1;min-width:0;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .th-btns{display:flex;gap:6px;flex-shrink:0}
+  .status-bar{
+    padding:5px 14px;background:#151d25;color:#7ee2b8;
+    font-size:11px;border-bottom:1px solid #263340;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:0;
+  }
+  .status-bar.err{color:#ff897d}
+  .tb{
+    flex:1 1 auto;width:100%;
+    overflow-y:auto;overflow-x:hidden;
+    -webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+    touch-action:pan-y;
+    padding:10px 16px 110px 16px;
+  }
+  .tune h4{
+    margin:16px 0 8px;padding-bottom:4px;
+    font-size:11px;font-weight:700;letter-spacing:.06em;
+    color:#38bdf8;border-bottom:1px solid #273442;
+  }
+  .tune h4:first-child{margin-top:2px}
+  .sl-row{margin:12px 0;padding:4px 0;width:100%}
+  .sl-head{
+    display:flex;justify-content:space-between;align-items:center;gap:8px;
+    margin-bottom:4px;font-size:12px;color:#e2e8f0;
+  }
+  .sl-name{font-weight:600}
+  .sl-val{font-variant-numeric:tabular-nums;font-weight:700;color:#7dd3fc;flex-shrink:0}
+  .tune input[type=range]{
+    display:block;width:100%;height:26px;margin:0;
+    accent-color:#38bdf8;touch-action:pan-x;
+  }
+  .tune button{
+    padding:6px 10px;font-size:11px;font-weight:700;
+    background:#24303c;color:#f8fafc;
+    border:1px solid #475569;border-radius:7px;
+    cursor:pointer;min-height:34px;
+  }
+  .tune button.act{background:#2aa86b;border-color:#2aa86b;color:#08140d}
+  .tune button:active{background:#38bdf8;color:#081018}
+  .tune .row{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
+  .lc{
+    background:#161e27;border:1px solid #293644;border-radius:10px;
+    padding:10px 12px;margin:12px 0;width:100%;
+  }
+  .lc-title{display:block;margin-bottom:6px;color:#fdba74;font-weight:700;font-size:12px}
+  .lh{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+  .lh b{flex:1;font-size:12px;color:#fdba74}
+  .lh i{font-style:normal;color:#ff897d;font-size:10px}
+  .lh input[type=checkbox]{width:20px;height:20px;accent-color:#38bdf8;flex-shrink:0}
+  .tune .sl-row.plain{margin:8px 0}
+  `;
+
+  // ── Ortak ayar paneli yöneticisi (nord-menu.js ve nord-scroll.js aynı kodu taşır, hangisi önce yüklenirse o kurar) ──
+  // Paneller <body>'ye taşınır: Wix'in kapsayıcılarından (sticky, transform, z-index) etkilenmez, hep aynı boyutta ve en üstte durur.
+  // Aynı anda tek panel açık kalır; diğerleri başlık çubuğu olarak açık panelin üstünde dizilir. Çubuğa dokununca o panel açılır.
+  const dock = (() => {
+    const g = window.__nordDock || (window.__nordDock = { items: [], active: null, z: 2147483000 });
+    if (g.mount) return g;
+    const BAR = 52, GAP = 4;
+    g.layout = () => {
+      const E = Math.round(innerHeight * 0.44);
+      const act = g.items.find((i) => i.id === g.active && !i.collapsed);
+      const safe = 'env(safe-area-inset-bottom,0px)';
+      let y = 0;
+      g.items.forEach((i) => {
+        i.panel.classList.toggle('min', i !== act);
+        const b = i.panel.querySelector('[data-act="min"]');
+        if (b) b.textContent = i === act ? '–' : '+';
+      });
+      if (act) { act.host.style.bottom = safe; y = E + GAP; }
+      g.items.filter((i) => i !== act).forEach((i) => {
+        i.host.style.bottom = `calc(${y}px + ${safe})`;
+        y += BAR + GAP;
+      });
+    };
+    g.mount = ({ id, css }) => {
+      const host = document.createElement('div');
+      host.dataset.nordTune = id;
+      host.style.cssText = 'position:fixed;right:0;width:min(100vw,520px);pointer-events:none;';
+      host.style.zIndex = ++g.z;
+      const sh = host.attachShadow({ mode: 'open' });
+      sh.innerHTML = `<style>${css}</style><div class="tune"></div>`;
+      const panel = sh.querySelector('.tune');
+      document.body.appendChild(host);
+      g.items.push({ id, host, panel, collapsed: false });
+      if (g.active == null) g.active = id;
+      if (!g.rz) { g.rz = true; addEventListener('resize', g.layout); }
+      g.layout();
+      return panel;
+    };
+    g.raise = (id) => { const i = g.items.find((x) => x.id === id); if (i) i.host.style.zIndex = ++g.z; };
+    g.activate = (id) => {
+      const i = g.items.find((x) => x.id === id);
+      if (!i) return;
+      g.active = id; i.collapsed = false; i.host.style.zIndex = ++g.z; g.layout();
+    };
+    g.toggle = (id) => {
+      const i = g.items.find((x) => x.id === id);
+      if (!i) return;
+      if (g.active === id && !i.collapsed) { i.collapsed = true; g.layout(); } else g.activate(id);
+    };
+    return g;
+  })();
+
 
   class NordScroll extends HTMLElement {
     connectedCallback() {
@@ -544,10 +657,12 @@
 
     // ───────── Wix Canlı Layout Paneli (Masaüstü & Mobil Ayrı Düzenleme) ─────────
     initTune() {
-      const root = document.createElement('div');
-      root.className = 'tune';
-      this.stage.appendChild(root);
+      const root = dock.mount({ id: 'scroll', css: TUNE_CSS });
       this.tuneRoot = root;
+      const focusSelf = () => dock.raise('scroll');
+      root.addEventListener('touchstart', (e) => { focusSelf(); e.stopPropagation(); }, { passive: true });
+      root.addEventListener('touchmove', (e) => { e.stopPropagation(); }, { passive: true });
+      root.addEventListener('mousedown', focusSelf);
       const gf = document.createElement('div'), gh = document.createElement('div'), gc = document.createElement('div');
       gf.className = 'g gh'; gh.className = 'g gv'; gc.className = 'g gv';
       gf.style.background = '#ff4d4d'; gh.style.background = '#e0a800'; gc.style.background = '#2aa86b';
@@ -577,11 +692,14 @@
           else CFG.layers[d.l][d.f] = val;
           this.resize();
         } else return;
-        if (t.nextElementSibling) t.nextElementSibling.textContent = (+t.value).toFixed(2);
+        const row = t.closest('.sl-row'), out = row && row.querySelector('.sl-val');
+        if (out) out.textContent = (+t.value).toFixed(2);
       });
 
       root.addEventListener('click', (e) => {
         const b = e.target.closest('button'), t = e.target, m = this.isMob();
+        if (b && b.dataset.act === 'min') { dock.toggle('scroll'); return; }
+        dock.activate('scroll');
         if (t.dataset.vis) {
           if (m && MOB.layers[t.dataset.vis]) MOB.layers[t.dataset.vis].vis = t.checked;
           else CFG.layers[t.dataset.vis].vis = t.checked;
@@ -589,11 +707,7 @@
         }
         if (!b) return;
         const a = b.dataset.act, id = b.dataset.l, o = CFG.order, i = o.indexOf(id);
-        if (a === 'min') {
-          const isMin = root.classList.toggle('min');
-          b.textContent = isMin ? '+' : '–';
-        }
-        else if (a === 'modeDesk') { this.forceMob = false; this.resize(); this.renderTune(); }
+        if (a === 'modeDesk') { this.forceMob = false; this.resize(); this.renderTune(); }
         else if (a === 'modeMob') { this.forceMob = true; this.resize(); this.renderTune(); }
         else if (a === 'jump') { this.manualT = +b.dataset.v; this.vid.currentTime = this.manualT; this.tv = this.manualT; this.snap = true; this.renderTune(); }
         else if (a === 'live') { this.manualT = null; this.V = this.vid.currentTime; this.completed = false; this.lastP = this.progress().p; this.renderTune(); }
@@ -619,7 +733,11 @@
 
     renderTune() {
       const m = this.isMob(), A = this.active(), isMin = this.tuneRoot.classList.contains('min');
-      const sl = (attrs, name, a, b, st, v) => `<label>${name}<input type="range" ${attrs} min="${a}" max="${b}" step="${st}" value="${v}"><output>${(+v).toFixed(2)}</output></label>`;
+      const sl = (attrs, name, a, b, st, v) => `
+        <div class="sl-row">
+          <div class="sl-head"><span class="sl-name">${name}</span><span class="sl-val">${(+v).toFixed(2)}</span></div>
+          <input type="range" ${attrs} min="${a}" max="${b}" step="${st}" value="${v}">
+        </div>`;
       const GC = [
         ['cardX', 'kart yatay x', 0, 1, 0.01, A.cardX],
         ['cardY', 'kart dikey y', 0.1, 0.98, 0.01, A.cardY],
@@ -670,14 +788,18 @@
         return `<div class="lc"><div class="lh"><input type="checkbox" data-vis="${id}" ${l.vis ? 'checked' : ''}><b>${l.label}</b>${miss}<button data-act="front" data-l="${id}">▲</button><button data-act="back" data-l="${id}">▼</button></div>${rows}</div>`;
       }).join('');
       this.tuneRoot.innerHTML = `
-        <div class="th"><button data-act="min">${isMin ? '+' : '–'}</button><span>LAYOUT (${m ? 'MOBİL' : 'MASAÜSTÜ'})</span><button data-act="copy">KOPYALA</button></div>
+        <div class="th">
+          <button data-act="min">${isMin ? '+' : '–'}</button>
+          <span class="th-title">SAHNE & GRUP AYARI (${m ? 'MOBİL' : 'MASAÜSTÜ'})</span>
+          <div class="th-btns"><button data-act="reset">SIFIRLA</button><button data-act="copy">KOPYALA</button></div>
+        </div>
         <div class="tb">
           <div class="row">
             <button data-act="modeDesk" class="${!m ? 'act' : ''}">MASAÜSTÜ AYARI</button>
             <button data-act="modeMob" class="${m ? 'act' : ''}">MOBİL AYARI</button>
           </div>
           <h4>ZAMAN (sahneyi scroll'suz gör)</h4>
-          <input type="range" data-time min="0" max="${D}" step="0.05" value="${this.manualT == null ? this.tv : this.manualT}" style="width:100%">
+          <div class="sl-row plain"><input type="range" data-time min="0" max="${D}" step="0.05" value="${this.manualT == null ? this.tv : this.manualT}"></div>
           <div class="row">${PRODUCTS.map((p, i) => `<button data-act="jump" data-v="${p.t}">ÜRÜN ${i + 1}</button>`).join('')}<button data-act="live">SCROLL'A DÖN</button></div>
           <h4>${m ? 'MOBİL' : 'MASAÜSTÜ'} — KART, BLUR & BUTONLAR</h4>
           ${GC.map(([k, n, a, b, st, v]) => sl(`data-g="${k}"`, n, a, b, st, v)).join('')}
