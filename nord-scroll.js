@@ -9,7 +9,7 @@
       const sc = document.currentScript || [...document.scripts].reverse().find(x => /nord-scroll\.js/.test(x.src));
       if (sc && sc.src) return sc.src.replace(/\/nord-scroll\.js.*$/, '');
     } catch (e) {}
-    return 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@7.7';
+    return 'https://cdn.jsdelivr.net/gh/bora-alkn/nord-assets@7.8';
   })();
 
   // ───────── MASAÜSTÜ AYARLARI (> 820px) ─────────
@@ -21,8 +21,8 @@
     charX: 0.26,
 
     // Açılış (İntro) & İki Adımlı Akıcı Geçiş Ayarları
-    introWalkSec: 0.25,
-    introClipSec: 0.4,
+    introWalkSec: 1.85,  // Yavaşça soldan sahneye giriş süresi (sn)
+    introClipSec: 1.55,  // Giriş sırasında oynatılacak video kesiti (normal tempo ile uyumlu)
     cruiseStepSec: 1,
 
     // Kart Görseli, Zamanlama, Blur & Oval Buton Ayarları
@@ -69,8 +69,8 @@
     charX: 0.32,
     heroX: 0.54,
     holdEnd: 0.58,
-    cardX: 0.56,
-    cardY: 0.54,
+    cardX: 0.53,
+    cardY: 0.63,
     cardWidth: 620,
     cardInDist: 0.1,
     cardOutDist: 0.64,
@@ -78,7 +78,7 @@
     btnOffsetX: -4,
     worldGroup: {
       x: -0.02,
-      y: -0.24,
+      y: -0.17,
       scale: 0.73
     },
     layers: {
@@ -119,7 +119,7 @@
   const STRIPS = ['far', 'fog', 'ground', 'front'];
   const MOVERS = ['far', 'fog', 'ground', 'front', 'products'];
   const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
-  const easeOutSine = (u) => Math.sin((u * Math.PI) * 0.5);
+  const easeOutCubic = (u) => 1 - Math.pow(1 - u, 3);
   const easeInOutSine = (u) => -(Math.cos(Math.PI * u) - 1) * 0.5;
 
   const STEP = 1 / 30, N = Math.ceil(D / STEP), POS = new Float32Array(N + 1);
@@ -445,7 +445,7 @@
       this.lastDrawn = -1; this.completed = false; this.ready = false; this.sec = null;
       this.manualT = null; this.dirty = true; this.snap = true; this.forceMob = null;
 
-      // Açılış soldan yürüyüş & 1. üründen sonraki 2 adımlı yumuşak geçiş durumu
+      // Açılış yavaş soldan yürüyüş & 1. üründen sonraki 2 adımlı yumuşak geçiş durumu
       this.introActive = false;
       this.introElapsed = 0;
       this.introSeekClock = 0;
@@ -554,14 +554,14 @@
       }
       const A = this.active();
       const chL = this.layerCfg('chars');
-      const startOff = -((A.charX * this.W) + (chL.size * this.H * 0.55));
+      const startOff = -((A.charX * this.W) + (chL.size * this.H * 0.52));
       this.introActive = true;
       this.introElapsed = 0;
       this.introSeekClock = 0;
       this.setCharOffset(startOff);
       try {
         this.vid.currentTime = 0;
-        this.vid.playbackRate = 1.0;
+        this.vid.playbackRate = clamp(CFG.introClipSec / CFG.introWalkSec, 0.65, 1.0);
         this.vid.play().catch(() => {});
       } catch (e) {}
     }
@@ -749,26 +749,26 @@
         this.setCharOffset(0);
       }
 
-      // 1) İntro: Videonun yalnızca tek adımlık kısa bir kesitini normal yürüyüş temposunda (1.0x) oynat
+      // 1) İntro: Karakterler yavaşça soldan sahneye yürür (yumuşak yavaşlama eğrisi ile)
       let introWalking = false;
       if (!manual && this.introActive) {
         if (dpx > 2.5) {
-          this.introElapsed = Math.max(this.introElapsed, CFG.introWalkSec * 0.8);
+          this.introElapsed = Math.max(this.introElapsed, CFG.introWalkSec * 0.85);
         }
         this.introElapsed += dt;
         const dur = Math.max(CFG.introWalkSec, 0.1);
-        const clipSec = clamp(CFG.introClipSec, 0.25, 2.0);
+        const clipSec = clamp(CFG.introClipSec, 0.25, 3.0);
         const u = clamp(this.introElapsed / dur, 0, 1);
-        const e = easeOutSine(u);
+        const e = easeOutCubic(u);
         const chL = this.layerCfg('chars');
-        const startOff = -((A.charX * W) + (chL.size * H * 0.55));
+        const startOff = -((A.charX * W) + (chL.size * H * 0.52));
         this.setCharOffset(startOff * (1 - e));
 
         if (u < 1) {
           introWalking = true;
           const targetIntroT = Math.min(u * clipSec, clipSec);
           if (vid.paused && vid.readyState >= 2) {
-            vid.playbackRate = 1.0;
+            vid.playbackRate = clamp(clipSec / dur, 0.65, 1.0);
             vid.play().catch(() => {});
           }
           if (!vid.paused && vid.currentTime >= clipSec) {
@@ -1032,8 +1032,8 @@
         ['btnRadius', 'buton ovallik', 0, 999, 2, CFG.btnRadius]
       ];
       const GF = [
-        ['introWalkSec', 'giriş yürüyüş sn', 0, 3, 0.05, CFG.introWalkSec],
-        ['introClipSec', 'giriş video kesit sn', 0.25, 2.0, 0.05, CFG.introClipSec],
+        ['introWalkSec', 'giriş yürüyüş sn', 0, 4, 0.05, CFG.introWalkSec],
+        ['introClipSec', 'giriş video kesit sn', 0.25, 3.0, 0.05, CFG.introClipSec],
         ['cruiseStepSec', 'otomatik adım sn', 0.6, 3.5, 0.05, CFG.cruiseStepSec],
         ['slopeDeg', 'eğim °', 0, 28, 0.1, A.slopeDeg],
         ['charX', 'karakter x', 0.1, 0.7, 0.01, A.charX],

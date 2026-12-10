@@ -1,20 +1,18 @@
-/* NORD VANGARD Mobil Flama Menü | Wix Studio Custom Element | tag name: nord-menu */
+/* NORD VANGARD flag menu | Wix Studio Custom Element | tag name: nord-flag */
 (() => {
   'use strict';
-  if (customElements.get('nord-menu')) return;
-
-  const VIDEO_BASE = 'https://raw.githubusercontent.com/bora-alkn/nord-assets/main/video';
+  if (customElements.get('nord-flag')) return;
 
   const CFG = {
     videos: {
-      drop:    VIDEO_BASE + '/menu_drop.mp4',
-      react:   VIDEO_BASE + '/menu_retract.mp4',
-      retract: VIDEO_BASE + '/menu_react.mp4'
+      drop: 'https://raw.githubusercontent.com/bora-alkn/nord-assets/main/video/menu_drop.mp4',
+      react: 'https://raw.githubusercontent.com/bora-alkn/nord-assets/main/video/menu_retract.mp4',
+      retract: 'https://raw.githubusercontent.com/bora-alkn/nord-assets/main/video/menu_react.mp4'
     },
     mobileMaxPx: 767,
     enableNav: false,
-    flagScale: 1.68,
-    idleCloseSec: 13,
+    flagScale: 1.34,
+    idleCloseSec: 4,
     tipZoneTop: 0,
     tipZoneHeight: 0.23,
     topCloseHeight: 0.14,
@@ -25,13 +23,9 @@
     shadowY: 1,
     shadowBlur: 6,
     shadowAlpha: 0.15,
-    flagSat: 1,        // bayrak canlılığı (1 = orijinal, >1 daha canlı)
-    flagBright: 1,     // parlaklık
-    flagContrast: 1,   // kontrast
-    flagHue: 0,        // ton kaydırma (derece)
-    keyLo: 0.40,
+    keyLo: 0.4,
     keyHi: 0.44,
-    spill: 0.20,
+    spill: 0.2,
     items: [
       { id: 'item1', label: 'ÜRÜNLER',   href: '/urunler',   top: 0.25, height: 0.12 },
       { id: 'item2', label: 'HİKAYEMİZ', href: '/hikayemiz', top: 0.39, height: 0.07 },
@@ -43,68 +37,41 @@
   const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
 
   const CSS = `
-  :host{
-    display:block;position:relative;width:100%;height:100%;min-width:140px;min-height:280px;
-    overflow:visible;background:transparent;
-    user-select:none;-webkit-user-select:none;
-    -webkit-tap-highlight-color:transparent;
-    touch-action:pan-y;
+  :host{display:block;position:relative;width:100%;height:100%;overflow:visible;pointer-events:none;user-select:none;-webkit-user-select:none}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  .wrap{
+    position:relative;width:100%;height:100%;
+    transform-origin:50% 0%;
     pointer-events:none;
   }
-  @media (min-width: 768px){
-    :host(:not(.force-show)){
-      display:none !important;
-      visibility:hidden !important;
-      pointer-events:none !important;
-    }
-  }
-  *{
-    box-sizing:border-box;
-    -webkit-tap-highlight-color:transparent;
-    outline:none !important;
-  }
-  .wrap{
-    position:relative;width:100%;height:100%;min-height:280px;
-    overflow:visible;pointer-events:none;
-    transform-origin:top center;
-  }
   .cv{
-    position:absolute;inset:0;width:100%;height:100%;object-fit:contain;
-    pointer-events:none;will-change:filter;
+    display:block;width:100%;height:100%;
+    pointer-events:none;
   }
-  .hit-layer{position:absolute;inset:0;pointer-events:none}
-  .tip-zone{
-    position:absolute;left:5%;right:5%;top:0;height:23%;
-    pointer-events:auto;cursor:pointer;touch-action:none;
+  .hit{
+    position:absolute;inset:0;
+    pointer-events:none;
+  }
+  .zone{
+    position:absolute;left:0;width:100%;
+    pointer-events:auto;
+    cursor:pointer;
     background:transparent;
+    touch-action:none;
   }
-  .close-top,.close-tip{
-    position:absolute;left:8%;right:8%;
-    pointer-events:none;opacity:0;cursor:pointer;
-    background:transparent;
+  .zone.dbg-item{
+    outline:1px dashed rgba(56,189,248,.85);
+    background:rgba(56,189,248,.16);
   }
-  .menu-btn{
-    position:absolute;left:10%;right:10%;
-    pointer-events:none;opacity:0;cursor:pointer;
-    background:transparent;border:none;padding:0;margin:0;
-    appearance:none;-webkit-appearance:none;
+  .zone.dbg-close{
+    outline:1px dashed rgba(248,113,113,.85);
+    background:rgba(248,113,113,.16);
   }
-  .menu-btn:focus,.menu-btn:active,.tip-zone:focus,.tip-zone:active{
-    outline:none !important;
-    box-shadow:none !important;
-    background:transparent;
+  .zone.dbg-tip{
+    outline:1px dashed rgba(52,211,153,.85);
+    background:rgba(52,211,153,.16);
   }
-  .wrap.open .menu-btn,
-  .wrap.open .close-top,
-  .wrap.open .close-tip{pointer-events:auto}
-  .wrap.open .tip-zone{pointer-events:none}
-
-  .wrap.tune-mode{outline:1px dashed rgba(42,168,107,.6) !important}
-  .wrap.tune-mode .tip-zone{background:rgba(42,168,107,.25);border:1px dashed #2aa86b}
-  .wrap.tune-mode .close-top,
-  .wrap.tune-mode .close-tip{opacity:1;background:rgba(92,164,255,.25);border:1px dashed #5ca4ff;color:#fff;font:700 9px/1 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;text-shadow:0 1px 2px #000}
-  .wrap.tune-mode .menu-btn{opacity:1;background:rgba(255,157,110,.28);border:1px dashed #ff9d6e;color:#fff;font:700 10px/1 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;text-shadow:0 1px 3px #000}
-
+  video{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
   `;
 
   const TUNE_CSS = `
@@ -120,7 +87,7 @@
     pointer-events:auto;touch-action:pan-y;overflow:hidden;
   }
   .tune.min{height:52px;max-height:52px;border:1px solid #38bdf8;border-radius:10px;cursor:pointer}
-  .tune.min .tb,.tune.min .status-bar{display:none}
+  .tune.min .tb{display:none}
   .th{
     display:flex;align-items:center;justify-content:space-between;gap:8px;
     padding:8px 12px;background:#182029;
@@ -133,12 +100,6 @@
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   }
   .th-btns{display:flex;gap:6px;flex-shrink:0}
-  .status-bar{
-    padding:5px 14px;background:#151d25;color:#7ee2b8;
-    font-size:11px;border-bottom:1px solid #263340;
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:0;
-  }
-  .status-bar.err{color:#ff897d}
   .tb{
     flex:1 1 auto;width:100%;
     overflow-y:auto;overflow-x:hidden;
@@ -152,7 +113,7 @@
     color:#38bdf8;border-bottom:1px solid #273442;
   }
   .tune h4:first-child{margin-top:2px}
-  .sl-row{margin:12px 0;padding:4px 0;width:100%}
+  .sl-row{margin:10px 0;padding:2px 0;width:100%}
   .sl-head{
     display:flex;justify-content:space-between;align-items:center;gap:8px;
     margin-bottom:4px;font-size:12px;color:#e2e8f0;
@@ -174,14 +135,12 @@
   .tune .row{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
   .lc{
     background:#161e27;border:1px solid #293644;border-radius:10px;
-    padding:10px 12px;margin:12px 0;width:100%;
+    padding:10px 12px;margin:10px 0;width:100%;
   }
-  .lc-title{display:block;margin-bottom:6px;color:#fdba74;font-weight:700;font-size:12px}
+  .lc b{display:block;margin-bottom:6px;font-size:12px;color:#fdba74}
   `;
 
-  // ── Ortak ayar paneli yöneticisi (nord-menu.js ve nord-scroll.js aynı kodu taşır, hangisi önce yüklenirse o kurar) ──
-  // Paneller <body>'ye taşınır: Wix'in kapsayıcılarından (sticky, transform, z-index) etkilenmez, hep aynı boyutta ve en üstte durur.
-  // Aynı anda tek panel açık kalır; diğerleri başlık çubuğu olarak açık panelin üstünde dizilir. Çubuğa dokununca o panel açılır.
+  // ── Ortak ayar paneli yöneticisi ──
   const dock = (() => {
     const g = window.__nordDock || (window.__nordDock = { items: [], active: null, z: 2147483000 });
     if (g.mount) return g;
@@ -231,25 +190,18 @@
     return g;
   })();
 
-  class NordMenu extends HTMLElement {
+  class NordFlag extends HTMLElement {
     connectedCallback() {
-      this.tuneOn = /[?&]tune/.test(location.search);
-      if (this.tuneOn) this.classList.add('force-show');
-
-      if (!this.tuneOn && window.innerWidth > CFG.mobileMaxPx) {
-        this.style.display = 'none';
-        return;
-      }
-
       if (!this.built) { this.built = true; this.build(); }
+      this.onResize = this.onResize || (() => this.layout());
+      addEventListener('resize', this.onResize);
       this.lastNow = performance.now();
       this._raf = requestAnimationFrame(this.tick);
     }
-
     disconnectedCallback() {
       cancelAnimationFrame(this._raf);
+      removeEventListener('resize', this.onResize);
       clearTimeout(this.idleTimer);
-      clearTimeout(this.stateTimer);
     }
 
     build() {
@@ -257,146 +209,81 @@
       r.innerHTML = `<style>${CSS}</style>
       <div class="wrap">
         <canvas class="cv"></canvas>
-        <div class="hit-layer">
-          <div class="tip-zone"></div>
-          <div class="close-top">ÜST KAPAT</div>
-          <div class="close-tip">UÇ KAPAT</div>
-          ${CFG.items.map((it, i) => `<button type="button" class="menu-btn" data-i="${i}">${it.label}</button>`).join('')}
+        <div class="hit">
+          <div class="zone z-tip" data-z="tip"></div>
+          <div class="zone z-top-close" data-z="topClose"></div>
+          <div class="zone z-tip-close" data-z="tipClose"></div>
+          ${CFG.items.map((it, i) => `<div class="zone z-item" data-z="item" data-i="${i}" title="${it.label}"></div>`).join('')}
         </div>
       </div>`;
 
-      this.wrap = r.querySelector('.wrap');
-      this.cv = r.querySelector('.cv');
-      this.tipZone = r.querySelector('.tip-zone');
-      this.closeTopZone = r.querySelector('.close-top');
-      this.closeTipZone = r.querySelector('.close-tip');
-      this.btns = [...r.querySelectorAll('.menu-btn')];
+      const q = (s) => r.querySelector(s), qa = (s) => [...r.querySelectorAll(s)];
+      this.wrap = q('.wrap');
+      this.cv = q('.cv');
+      this.zTip = q('.z-tip');
+      this.zTopClose = q('.z-top-close');
+      this.zTipClose = q('.z-tip-close');
+      this.zItems = qa('.z-item');
+
+      this.state = 'closed'; // 'closed' | 'dropping' | 'open' | 'reacting' | 'retracting'
+      this.activeKey = 'drop';
+      this.idleTimer = null;
+      this.dbgZones = false;
+      this.tick = this.tick.bind(this);
 
       this.vids = {};
-      ['drop', 'react', 'retract'].forEach((key) => {
+      ['drop', 'react', 'retract'].forEach((k) => {
         const v = document.createElement('video');
-        v.muted = true; v.defaultMuted = true; v.playsInline = true;
-        v.preload = 'auto'; v.crossOrigin = 'anonymous';
+        v.muted = true; v.defaultMuted = true; v.playsInline = true; v.preload = 'auto'; v.crossOrigin = 'anonymous';
         v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
-        v.src = CFG.videos[key];
-        v.style.cssText = 'position:absolute;width:1px;height:1px;opacity:0;pointer-events:none';
+        v.src = CFG.videos[k];
         r.appendChild(v);
-        v.load();
-        this.vids[key] = v;
-      });
+        this.vids[k] = v;
 
-      this.activeKey = 'drop';
-      this.state = 'closed';
-      this.unlocked = false;
-      this.lastDrawnTime = -1;
-      this.idleTimer = null;
-      this.stateTimer = null;
-      this.dragStartY = 0;
-      this.isDragging = false;
-      this.dbg = false;
-      this.statusMsg = 'Videolar hazırlanıyor...';
-      this.statusErr = false;
-
-      this.setupVideoEvents();
-      this.setupGL();
-      this.setupInteractions();
-      this.applyLayout();
-
-      if (this.tuneOn) {
-        this.wrap.classList.add('tune-mode');
-        this.initTune();
-      }
-
-      this.tick = this.tick.bind(this);
-    }
-
-    setStatus(msg, isErr = false) {
-      this.statusMsg = msg;
-      this.statusErr = isErr;
-      if (this.statusEl) {
-        this.statusEl.textContent = msg;
-        this.statusEl.classList.toggle('err', isErr);
-      }
-    }
-
-    unlockAllVideos() {
-      if (this.unlocked) return;
-      this.unlocked = true;
-      Object.entries(this.vids).forEach(([key, v]) => {
-        if (key === this.activeKey) return;
-        try {
-          const p = v.play();
-          if (p && p.then) {
-            p.then(() => { v.pause(); v.currentTime = 0.01; }).catch(() => {});
+        v.addEventListener('loadedmetadata', () => {
+          if (!this.cv.width && v.videoWidth) {
+            this.cv.width = v.videoWidth;
+            this.cv.height = v.videoHeight;
           }
-        } catch (e) {}
+        });
+
+        v.addEventListener('ended', () => {
+          if (k === 'drop' && this.state === 'dropping') {
+            this.state = 'open';
+            this.armIdleClose();
+            this.layout();
+          } else if (k === 'react' && this.state === 'reacting') {
+            this.state = 'open';
+            this.armIdleClose();
+            this.layout();
+          } else if (k === 'retract' && this.state === 'retracting') {
+            this.state = 'closed';
+            this.activeKey = 'drop';
+            try { this.vids.drop.currentTime = 0; } catch (e) {}
+            this.layout();
+          }
+        });
       });
-    }
 
-    finishOpening() {
-      clearTimeout(this.stateTimer);
-      if (this.state !== 'opening') return;
-      this.setState('open');
-      this.setStatus('Açık');
-      this.resetIdleTimer();
-    }
+      this.setupGL();
+      this.bindEvents();
+      this.layout();
 
-    finishReacting() {
-      clearTimeout(this.stateTimer);
-      if (this.state === 'reacting') {
-        this.setState('open');
-        this.setStatus('Açık');
-        this.resetIdleTimer();
-      }
-    }
-
-    finishClosing() {
-      clearTimeout(this.stateTimer);
-      if (this.state !== 'closing') return;
-      this.vids.retract.pause();
-      this.activeKey = 'drop';
-      try { this.vids.drop.currentTime = 0.05; } catch (e) {}
-      this.lastDrawnTime = -1;
-      this.setState('closed');
-      this.setStatus('Kapalı');
-    }
-
-    setupVideoEvents() {
-      const { drop, react, retract } = this.vids;
-      const forceDraw = () => { this.lastDrawnTime = -1; this.draw(); };
-
-      drop.addEventListener('loadedmetadata', () => {
-        this.cv.width = drop.videoWidth || 540;
-        this.cv.height = drop.videoHeight || 960;
-        drop.currentTime = 0.05;
-        this.setStatus(`Hazır: ${drop.videoWidth}x${drop.videoHeight}`);
-      });
-      drop.addEventListener('loadeddata', forceDraw);
-      drop.addEventListener('seeked', forceDraw);
-
-      react.addEventListener('loadeddata', () => { try { react.currentTime = 0.01; } catch (e) {} });
-      react.addEventListener('seeked', () => { if (this.activeKey === 'react') forceDraw(); });
-
-      retract.addEventListener('loadeddata', () => { try { retract.currentTime = 0.01; } catch (e) {} });
-      retract.addEventListener('seeked', () => { if (this.activeKey === 'retract') forceDraw(); });
-
-      drop.addEventListener('ended', () => this.finishOpening());
-      react.addEventListener('ended', () => this.finishReacting());
-      retract.addEventListener('ended', () => this.finishClosing());
+      this.tuneOn = /[?&]tune/.test(location.search);
+      if (this.tuneOn) this.initTune();
     }
 
     setupGL() {
       const gl = this.cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false });
-      if (!gl) { this.setStatus('HATA: WebGL desteklenmiyor', true); return; }
+      if (!gl) return;
       const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
       const prog = gl.createProgram();
       gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,1.-(p.y*.5+.5));gl_Position=vec4(p,0.,1.);}'));
       gl.attachShader(prog, sh(gl.FRAGMENT_SHADER,
-        'precision mediump float;varying vec2 v;uniform sampler2D t;uniform vec3 k;uniform float dbg;' +
+        'precision mediump float;varying vec2 v;uniform sampler2D t;uniform vec3 k;' +
         'vec2 cc(vec3 c){return vec2(-0.169*c.r-0.331*c.g+0.5*c.b,0.5*c.r-0.419*c.g-0.081*c.b);}' +
         'void main(){' +
         'vec4 c=texture2D(t,v);' +
-        'if(dbg>.5){gl_FragColor=vec4(c.rgb,1.);return;}' +
         'vec3 kc=(texture2D(t,vec2(.04,.04)).rgb+texture2D(t,vec2(.96,.04)).rgb+texture2D(t,vec2(.04,.96)).rgb+texture2D(t,vec2(.96,.96)).rgb)*.25;' +
         'float d=length(cc(c.rgb)-cc(kc));' +
         'float a=smoothstep(k.x,k.y,d);' +
@@ -418,17 +305,18 @@
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.uniform1i(gl.getUniformLocation(prog, 't'), 0);
       this.uK = gl.getUniformLocation(prog, 'k');
-      this.uD = gl.getUniformLocation(prog, 'dbg');
       this.gl = gl;
     }
 
     draw() {
       const gl = this.gl, v = this.vids[this.activeKey];
       if (!gl || !v || v.readyState < 2 || !v.videoWidth) return;
-      if (this.cv.width !== v.videoWidth) { this.cv.width = v.videoWidth; this.cv.height = v.videoHeight; }
       try {
+        if (this.cv.width !== v.videoWidth || this.cv.height !== v.videoHeight) {
+          this.cv.width = v.videoWidth;
+          this.cv.height = v.videoHeight;
+        }
         gl.uniform3f(this.uK, CFG.keyLo, CFG.keyHi, CFG.spill);
-        gl.uniform1f(this.uD, this.dbg ? 1 : 0);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, v);
         gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
         gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
@@ -436,243 +324,151 @@
       } catch (e) {}
     }
 
-    setState(next) {
-      this.state = next;
-      this.wrap.classList.toggle('open', next === 'open' || next === 'reacting');
-    }
-
-    playImmediate(key, startTime = 0, onDone = null) {
-      clearTimeout(this.stateTimer);
-      Object.entries(this.vids).forEach(([k, v]) => {
-        if (k !== key && !v.paused) v.pause();
-      });
-      this.activeKey = key;
+    playClip(key, nextState) {
       const v = this.vids[key];
-      try { v.currentTime = startTime; } catch (e) {}
-      this.lastDrawnTime = -1;
-      this.draw();
-
-      const dur = (v.duration && isFinite(v.duration)) ? v.duration : 2.6;
-      const remainMs = Math.max(350, (dur - startTime) * 1000 + 100);
-      if (onDone) this.stateTimer = setTimeout(() => onDone(), remainMs);
-
-      const p = v.play();
-      if (p && p.catch) {
-        p.catch((err) => {
-          this.setStatus(`Play uyarısı (${key}): ${err.message}`, true);
-          if (onDone) onDone();
-        });
-      }
+      if (!v) return;
+      Object.values(this.vids).forEach((ov) => { if (ov !== v && !ov.paused) ov.pause(); });
+      this.activeKey = key;
+      this.state = nextState;
+      try { v.currentTime = 0; } catch (e) {}
+      v.play().catch(() => {});
+      this.layout();
     }
 
-    openMenu(fromTime = 0) {
-      if (this.state === 'open' || this.state === 'opening') return;
-      this.unlockAllVideos();
-      this.haptic(12);
-      this.setState('opening');
-      this.setStatus('Açılıyor...');
-      this.playImmediate('drop', fromTime, () => this.finishOpening());
+    openMenu() {
+      if (this.state === 'open' || this.state === 'dropping') return;
+      this.playClip('drop', 'dropping');
     }
 
     closeMenu() {
-      if (this.state === 'closed' || this.state === 'closing') return;
       clearTimeout(this.idleTimer);
-      this.setState('closing');
-      this.setStatus('Kapanıyor...');
-      this.playImmediate('retract', 0, () => this.finishClosing());
+      if (this.state === 'closed' || this.state === 'retracting') return;
+      this.playClip('retract', 'retracting');
     }
 
-    triggerReact(index) {
-      if (this.state === 'closed' || this.state === 'closing') return;
-      this.unlockAllVideos();
+    reactMenu() {
+      if (this.state !== 'open') return;
       clearTimeout(this.idleTimer);
-      this.haptic(18);
-      this.setState('reacting');
-      const lbl = (index >= 0 && CFG.items[index]) ? CFG.items[index].label : 'Kumaş';
-      this.setStatus(`Tepki: ${lbl}`);
-      this.playImmediate('react', 0, () => this.finishReacting());
+      this.playClip('react', 'reacting');
     }
 
-    resetIdleTimer() {
+    armIdleClose() {
       clearTimeout(this.idleTimer);
-      if (this.tuneOn) return;
+      if (CFG.idleCloseSec <= 0) return;
       this.idleTimer = setTimeout(() => {
-        if (this.state === 'open' || this.state === 'reacting') this.closeMenu();
+        if (this.state === 'open') this.closeMenu();
       }, CFG.idleCloseSec * 1000);
     }
 
-    haptic(ms = 15) {
-      try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {}
-    }
+    bindEvents() {
+      let startY = 0, dragging = false;
 
-    setupInteractions() {
-      let touchUsed = false;
-
-      this.tipZone.addEventListener('touchstart', (e) => {
-        touchUsed = true;
-        this.unlockAllVideos();
-        if (this.state !== 'closed') return;
-        this.dragStartY = e.touches[0].clientY;
-        this.isDragging = true;
-        this.activeKey = 'drop';
-        this.vids.drop.pause();
-      }, { passive: true });
-
-      this.tipZone.addEventListener('touchmove', (e) => {
-        if (!this.isDragging || this.state !== 'closed') return;
-        const dy = Math.max(0, e.touches[0].clientY - this.dragStartY);
-        const drop = this.vids.drop;
-        if (drop.duration) {
-          const ratio = clamp(dy / 160, 0, 0.85);
-          drop.currentTime = ratio * drop.duration;
-          this.lastDrawnTime = -1;
-        }
-      }, { passive: true });
-
-      this.tipZone.addEventListener('touchend', (e) => {
-        if (!this.isDragging) return;
-        this.isDragging = false;
-        const dy = (e.changedTouches[0]?.clientY || this.dragStartY) - this.dragStartY;
-        const drop = this.vids.drop;
-        if (dy > CFG.dragThresholdPx || dy < 8) {
-          this.openMenu(drop.currentTime || 0);
-        } else {
-          drop.currentTime = 0.05;
-          this.lastDrawnTime = -1;
-        }
-      });
-
-      this.tipZone.addEventListener('click', () => {
-        if (touchUsed) { touchUsed = false; return; }
-        this.unlockAllVideos();
-        if (this.state === 'closed') this.openMenu(0);
-      });
-
-      const handleCloseTap = (e) => {
-        e.stopPropagation();
-        if (this.state === 'open' || this.state === 'reacting') this.closeMenu();
+      const onPointerDown = (e) => {
+        startY = e.clientY;
+        dragging = true;
       };
-      this.closeTopZone.addEventListener('touchstart', (e) => { touchUsed = true; handleCloseTap(e); }, { passive: true });
-      this.closeTopZone.addEventListener('click', (e) => { if (touchUsed) { touchUsed = false; return; } handleCloseTap(e); });
-
-      this.closeTipZone.addEventListener('touchstart', (e) => { touchUsed = true; handleCloseTap(e); }, { passive: true });
-      this.closeTipZone.addEventListener('click', (e) => { if (touchUsed) { touchUsed = false; return; } handleCloseTap(e); });
-
-      this.btns.forEach((btn, idx) => {
-        btn.addEventListener('touchstart', (e) => {
-          touchUsed = true;
-          e.stopPropagation();
-          this.triggerReact(idx);
-        }, { passive: true });
-
-        btn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          btn.blur();
-          if (touchUsed) { touchUsed = false; return; }
-          this.triggerReact(idx);
-        });
-      });
-
-      let menuTouchY = 0;
-      this.wrap.addEventListener('touchstart', (e) => {
-        if (this.state !== 'open' && this.state !== 'reacting') return;
-        menuTouchY = e.touches[0].clientY;
-        if (!e.target.closest('.menu-btn') && !e.target.closest('.close-top') && !e.target.closest('.close-tip')) {
-          this.triggerReact(-1);
+      const onPointerUp = (e) => {
+        if (!dragging) return;
+        dragging = false;
+        const dy = e.clientY - startY;
+        if (Math.abs(dy) >= CFG.dragThresholdPx) {
+          if (dy > 0 && this.state === 'closed') { this.openMenu(); return; }
+          if (dy < 0 && this.state !== 'closed') { this.closeMenu(); return; }
         }
-      }, { passive: true });
+        const z = e.target.closest && e.target.closest('.zone');
+        if (!z) return;
+        const type = z.dataset.z;
+        if (type === 'tip') {
+          if (this.state === 'closed') this.openMenu();
+          else this.reactMenu();
+        } else if (type === 'topClose' || type === 'tipClose') {
+          this.closeMenu();
+        } else if (type === 'item') {
+          const it = CFG.items[+z.dataset.i];
+          this.armIdleClose();
+          this.dispatchEvent(new CustomEvent('nord-menu', { detail: { id: it.id, label: it.label, href: it.href }, bubbles: true, composed: true }));
+          if (CFG.enableNav && it.href) location.href = it.href;
+          else this.reactMenu();
+        }
+      };
 
-      this.wrap.addEventListener('touchend', (e) => {
-        if (this.state !== 'open' && this.state !== 'reacting') return;
-        const dy = (e.changedTouches[0]?.clientY || menuTouchY) - menuTouchY;
-        if (dy < -45) this.closeMenu();
-      });
+      this.wrap.addEventListener('pointerdown', onPointerDown);
+      this.wrap.addEventListener('pointerup', onPointerUp);
     }
 
-    applyLayout() {
+    layout() {
       this.wrap.style.transform = `scale(${CFG.flagScale})`;
-      this.cv.style.filter = `saturate(${CFG.flagSat}) brightness(${CFG.flagBright}) contrast(${CFG.flagContrast}) hue-rotate(${CFG.flagHue}deg) drop-shadow(${CFG.shadowX}px ${CFG.shadowY}px ${CFG.shadowBlur}px rgba(0, 0, 0, ${CFG.shadowAlpha}))`;
-      this.tipZone.style.top = (CFG.tipZoneTop * 100) + '%';
-      this.tipZone.style.height = (CFG.tipZoneHeight * 100) + '%';
+      this.cv.style.filter = `drop-shadow(${CFG.shadowX}px ${CFG.shadowY}px ${CFG.shadowBlur}px rgba(0,0,0,${CFG.shadowAlpha}))`;
 
-      this.closeTopZone.style.top = '0%';
-      this.closeTopZone.style.height = (CFG.topCloseHeight * 100) + '%';
+      const isOpen = this.state === 'open' || this.state === 'reacting';
+      this.zTip.style.top = (CFG.tipZoneTop * 100) + '%';
+      this.zTip.style.height = (CFG.tipZoneHeight * 100) + '%';
+      this.zTip.style.display = this.state === 'closed' ? 'block' : 'none';
+      this.zTip.classList.toggle('dbg-tip', this.dbgZones);
 
-      this.closeTipZone.style.top = (CFG.tipCloseTop * 100) + '%';
-      this.closeTipZone.style.height = (CFG.tipCloseHeight * 100) + '%';
+      this.zTopClose.style.top = '0%';
+      this.zTopClose.style.height = (CFG.topCloseHeight * 100) + '%';
+      this.zTopClose.style.display = isOpen ? 'block' : 'none';
+      this.zTopClose.classList.toggle('dbg-close', this.dbgZones);
 
-      CFG.items.forEach((it, i) => {
-        const b = this.btns[i];
-        if (!b) return;
-        b.style.top = (it.top * 100) + '%';
-        b.style.height = (it.height * 100) + '%';
+      this.zTipClose.style.top = (CFG.tipCloseTop * 100) + '%';
+      this.zTipClose.style.height = (CFG.tipCloseHeight * 100) + '%';
+      this.zTipClose.style.display = isOpen ? 'block' : 'none';
+      this.zTipClose.classList.toggle('dbg-close', this.dbgZones);
+
+      this.zItems.forEach((el, i) => {
+        const it = CFG.items[i];
+        el.style.top = (it.top * 100) + '%';
+        el.style.height = (it.height * 100) + '%';
+        el.style.display = isOpen ? 'block' : 'none';
+        el.classList.toggle('dbg-item', this.dbgZones);
       });
     }
 
     tick(now) {
       this._raf = requestAnimationFrame(this.tick);
       this.lastNow = now;
-      const v = this.vids[this.activeKey];
-      if (!v || v.readyState < 2) return;
-
-      if (v.currentTime !== this.lastDrawnTime) {
-        this.draw();
-        this.lastDrawnTime = v.currentTime;
-      }
+      this.draw();
     }
 
     initTune() {
-      const root = dock.mount({ id: 'menu', css: TUNE_CSS });
+      const root = dock.mount({ id: 'flag', css: TUNE_CSS });
       this.tuneRoot = root;
-
-      const focusSelf = () => dock.raise('menu');
-      root.addEventListener('touchstart', (e) => { focusSelf(); e.stopPropagation(); }, { passive: true });
+      root.addEventListener('touchstart', (e) => { dock.raise('flag'); e.stopPropagation(); }, { passive: true });
       root.addEventListener('touchmove', (e) => { e.stopPropagation(); }, { passive: true });
-      root.addEventListener('mousedown', focusSelf);
+      root.addEventListener('mousedown', () => dock.raise('flag'));
 
       root.addEventListener('input', (e) => {
-        const t = e.target;
-        if (!t || t.type !== 'range') return;
-        const d = t.dataset, val = +t.value;
+        const t = e.target, d = t.dataset;
         if (d.g) {
-          CFG[d.g] = val;
-          this.lastDrawnTime = -1;
-          this.applyLayout();
-        } else if (d.idx != null) {
-          CFG.items[+d.idx][d.f] = val;
-          this.applyLayout();
-        }
-        const row = t.closest('.sl-row');
-        const out = row && row.querySelector('.sl-val');
-        if (out) out.textContent = val.toFixed(2);
+          CFG[d.g] = +t.value;
+          this.layout();
+        } else if (d.item != null) {
+          CFG.items[+d.item][d.f] = +t.value;
+          this.layout();
+        } else return;
+        const row = t.closest('.sl-row'), out = row && row.querySelector('.sl-val');
+        if (out) out.textContent = (+t.value).toFixed(2);
       });
 
       root.addEventListener('click', (e) => {
         const b = e.target.closest('button');
-        if (b && b.dataset.act === 'min') { dock.toggle('menu'); return; }
-        dock.activate('menu');
         if (!b) return;
         const a = b.dataset.act;
-        if (a === 'open') this.openMenu(0);
-        else if (a === 'react') this.triggerReact(0);
+        if (a === 'min') { dock.toggle('flag'); return; }
+        dock.activate('flag');
+        if (a === 'open') this.openMenu();
         else if (a === 'close') this.closeMenu();
-        else if (a === 'dbg') {
-          this.dbg = !this.dbg;
-          this.lastDrawnTime = -1;
-          this.draw();
-          this.renderTune();
-        } else if (a === 'copy') {
+        else if (a === 'react') this.reactMenu();
+        else if (a === 'dbg') { this.dbgZones = !this.dbgZones; this.layout(); this.renderTune(); }
+        else if (a === 'nav') { CFG.enableNav = !CFG.enableNav; this.renderTune(); }
+        else if (a === 'reset') { Object.assign(CFG, JSON.parse(DEF_CFG)); this.layout(); this.renderTune(); }
+        else if (a === 'copy') {
           const txt = JSON.stringify(CFG);
           (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).catch(() => prompt('Kopyala:', txt));
-          b.textContent = 'KOPYALANDI';
-          setTimeout(() => { b.textContent = 'KOPYALA'; }, 1500);
-        } else if (a === 'reset') {
-          Object.assign(CFG, JSON.parse(DEF_CFG));
-          this.applyLayout();
-          this.renderTune();
+          b.textContent = 'KOPYALANDI'; setTimeout(() => { b.textContent = 'KOPYALA'; }, 1500);
         }
       });
-
       this.renderTune();
     }
 
@@ -680,58 +476,52 @@
       const isMin = this.tuneRoot.classList.contains('min');
       const sl = (attrs, name, a, b, st, v) => `
         <div class="sl-row">
-          <div class="sl-head">
-            <span class="sl-name">${name}</span>
-            <span class="sl-val">${(+v).toFixed(2)}</span>
-          </div>
+          <div class="sl-head"><span class="sl-name">${name}</span><span class="sl-val">${(+v).toFixed(2)}</span></div>
           <input type="range" ${attrs} min="${a}" max="${b}" step="${st}" value="${v}">
         </div>`;
-
+      const G = [
+        ['flagScale', 'bayrak ölçek', 0.6, 2.0, 0.02, CFG.flagScale],
+        ['idleCloseSec', 'otomatik kapanma sn', 0, 15, 0.5, CFG.idleCloseSec],
+        ['dragThresholdPx', 'sürükleme eşiği px', 10, 100, 1, CFG.dragThresholdPx],
+        ['tipZoneTop', 'uç açma y', 0, 0.5, 0.01, CFG.tipZoneTop],
+        ['tipZoneHeight', 'uç açma yükseklik', 0.05, 0.5, 0.01, CFG.tipZoneHeight],
+        ['topCloseHeight', 'üst kapatma yükseklik', 0.05, 0.4, 0.01, CFG.topCloseHeight],
+        ['tipCloseTop', 'alt kapatma y', 0.4, 0.9, 0.01, CFG.tipCloseTop],
+        ['tipCloseHeight', 'alt kapatma yükseklik', 0.05, 0.5, 0.01, CFG.tipCloseHeight],
+        ['shadowX', 'gölge x', -30, 30, 1, CFG.shadowX],
+        ['shadowY', 'gölge y', -30, 30, 1, CFG.shadowY],
+        ['shadowBlur', 'gölge blur', 0, 30, 1, CFG.shadowBlur],
+        ['shadowAlpha', 'gölge opaklık', 0, 1, 0.01, CFG.shadowAlpha],
+        ['keyLo', 'key eşik alt', 0.05, 0.8, 0.01, CFG.keyLo],
+        ['keyHi', 'key eşik üst', 0.05, 0.8, 0.01, CFG.keyHi],
+        ['spill', 'yeşil sızıntı', 0, 1, 0.02, CFG.spill]
+      ];
       this.tuneRoot.innerHTML = `
         <div class="th">
           <button data-act="min">${isMin ? '+' : '–'}</button>
-          <span class="th-title">FLAMA MENÜ AYARI</span>
-          <div class="th-btns">
-            <button data-act="reset">SIFIRLA</button>
-            <button data-act="copy">KOPYALA</button>
-          </div>
+          <span class="th-title">BAYRAK MENÜ AYARI</span>
+          <div class="th-btns"><button data-act="reset">SIFIRLA</button><button data-act="copy">KOPYALA</button></div>
         </div>
-        <div class="status-bar ${this.statusErr ? 'err' : ''}">${this.statusMsg}</div>
         <div class="tb">
           <div class="row">
             <button data-act="open">AÇ</button>
-            <button data-act="react">TEPKİ</button>
+            <button data-act="react">DALGALAN</button>
             <button data-act="close">KAPAT</button>
-            <button data-act="dbg" class="${this.dbg ? 'act' : ''}">HAM VİDEO: ${this.dbg ? 'AÇIK' : 'KAPALI'}</button>
+            <button data-act="dbg" class="${this.dbgZones ? 'act' : ''}">ALANLAR: ${this.dbgZones ? 'AÇIK' : 'KAPALI'}</button>
+            <button data-act="nav">LİNK: ${CFG.enableNav ? 'AÇIK' : 'KAPALI'}</button>
           </div>
-          <h4>GENEL & KAPANMA ALANLARI</h4>
-          ${sl('data-g="flagScale"', 'Bayrak Ölçek', 0.8, 1.9, 0.02, CFG.flagScale)}
-          ${sl('data-g="idleCloseSec"', 'Oto Kapanma (sn)', 2, 20, 0.5, CFG.idleCloseSec)}
-          ${sl('data-g="tipZoneHeight"', 'Kapalı Uç Boyu', 0.08, 0.4, 0.01, CFG.tipZoneHeight)}
-          ${sl('data-g="topCloseHeight"', 'Üst Kapat Boyu', 0.05, 0.3, 0.01, CFG.topCloseHeight)}
-          ${sl('data-g="tipCloseTop"', 'Uç Kapat Üst %', 0.50, 0.85, 0.01, CFG.tipCloseTop)}
-          ${sl('data-g="tipCloseHeight"', 'Uç Kapat Boyu', 0.08, 0.35, 0.01, CFG.tipCloseHeight)}
-          <h4>BAYRAK RENGİ</h4>
-          ${sl('data-g="flagSat"', 'Canlılık', 0.3, 2.8, 0.05, CFG.flagSat)}
-          ${sl('data-g="flagBright"', 'Parlaklık', 0.6, 1.6, 0.02, CFG.flagBright)}
-          ${sl('data-g="flagContrast"', 'Kontrast', 0.7, 1.7, 0.02, CFG.flagContrast)}
-          ${sl('data-g="flagHue"', 'Ton kaydırma (°)', -40, 40, 1, CFG.flagHue)}
-          <h4>GÖLGE</h4>
-          ${sl('data-g="shadowX"', 'Gölge Yatay', -15, 15, 1, CFG.shadowX)}
-          ${sl('data-g="shadowY"', 'Gölge Dikey', 0, 20, 1, CFG.shadowY)}
-          ${sl('data-g="shadowBlur"', 'Gölge Yumuşaklık', 0, 30, 1, CFG.shadowBlur)}
-          ${sl('data-g="shadowAlpha"', 'Gölge Koyuluk', 0, 1, 0.05, CFG.shadowAlpha)}
-          <h4>BUTON KONUMLARI</h4>
+          <h4>GENEL & GÖLGE & KEY</h4>
+          ${G.map(([k, n, a, b, st, v]) => sl(`data-g="${k}"`, n, a, b, st, v)).join('')}
+          <h4>MENÜ ÖĞELERİ</h4>
           ${CFG.items.map((it, i) => `
             <div class="lc">
-              <span class="lc-title">${i + 1}. ${it.label}</span>
-              ${sl(`data-idx="${i}" data-f="top"`, 'Üstten %', 0.05, 0.85, 0.01, it.top)}
-              ${sl(`data-idx="${i}" data-f="height"`, 'Yükseklik %', 0.05, 0.30, 0.01, it.height)}
+              <b>${it.label} (${it.href})</b>
+              ${sl(`data-item="${i}" data-f="top"`, 'dikey y', 0, 0.9, 0.01, it.top)}
+              ${sl(`data-item="${i}" data-f="height"`, 'yükseklik', 0.02, 0.3, 0.01, it.height)}
             </div>`).join('')}
         </div>`;
-      this.statusEl = this.tuneRoot.querySelector('.status-bar');
     }
   }
 
-  customElements.define('nord-menu', NordMenu);
+  customElements.define('nord-flag', NordFlag);
 })();
